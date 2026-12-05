@@ -10,7 +10,7 @@ var COLORI = [
   ["#7a4f63", "prugna"],
   ["#a07a2a", "ocra"],
   ["#8a5a3b", "terra"],
-  ["#a0522d", "ruggine"],
+  ["#6e6496", "erica"],
   ["#5c5346", "seppia"]
 ];
 var SCADENZE_IN_VISTA = 4;
@@ -200,10 +200,14 @@ function carica() {
         if (a.icona === undefined && iconePartenza[a.id]) a.icona = iconePartenza[a.id];
       });
       if (!Array.isArray(d.tipi)) d.tipi = JSON.parse(JSON.stringify(TIPI_PREDEFINITI));
+      // «Ruggine» era quasi rosso: dal 2026-12-05 al suo posto c'è «erica»
+      var ricolorati = d.ambiti.filter(function (a) { return a.colore === "#a0522d"; });
+      ricolorati.forEach(function (a) { a.colore = "#6e6496"; });
       nascondiErrori();
       disegna();
       caricaAttivita();
       completaDallaPartenza(d);
+      if (ricolorati.length) salva();
       if (location.hash === "#copia") {
         history.replaceState(null, "", location.pathname);
         finestraImpostazioni();
