@@ -329,18 +329,19 @@ function disegnaProgetti() {
       var pezzi = [etichettaFase(p)];
       var t = testoToccato(ultimaAttivitaDi(p));
       if (t) pezzi.push(t);
-      return '<button type="button" class="riga-progetto" data-id="' + esc(p.id) + '"' +
-        (a ? ' style="--colore-ambito:' + esc(a.colore) + '"' : "") + ">" +
+      return '<div class="voce-progetto"' + (a ? ' style="--colore-ambito:' + esc(a.colore) + '"' : "") + ">" +
+        '<button type="button" class="riga-progetto" data-id="' + esc(p.id) + '">' +
         '<svg class="ic" aria-hidden="true"><use href="#' + esc(p.fase) + '"/></svg>' +
         "<span>" +
         '<span class="titolo-progetto" style="display:block">' + esc(p.nome) + "</span>" +
         '<span class="didascalia" style="display:block">' + esc(pezzi.join(" · ")) + "</span>" +
-        (p.prossimoPasso ? '<span class="prossimo" style="display:block"><b>Prossimo passo:</b> ' + esc(p.prossimoPasso) + "</span>" : "") +
-        "</span>" + iconaAmbito(a) + "</button>";
+        "</span>" + iconaAmbito(a) + "</button>" +
+        '<div class="passo" data-id="' + esc(p.id) + '">' + rigaPasso(p) + "</div></div>";
     }).join("");
     box.querySelectorAll(".riga-progetto").forEach(function (b) {
       b.onclick = function () { apriProgetto(b.getAttribute("data-id")); };
     });
+    box.querySelectorAll(".passo").forEach(collegaPasso);
   }
 
   // I progetti arrivati a frutto: nascosti, raggiungibili con un clic
@@ -356,6 +357,40 @@ function disegnaProgetti() {
   zona.querySelectorAll("li button").forEach(function (b) {
     b.onclick = function () { apriProgetto(b.getAttribute("data-id")); };
   });
+}
+
+/* Il prossimo passo, sulla pagina principale: si segna «fatto» e si scrive il successivo */
+function rigaPasso(p) {
+  if (!p.prossimoPasso) return '<button type="button" class="link piccolo" data-passo="nuovo">+ prossimo passo</button>';
+  return '<span class="prossimo"><b>Prossimo passo:</b> ' + esc(p.prossimoPasso) + "</span>" +
+    '<button type="button" class="fatto" data-passo="fatto" title="Segna questo passo come fatto e scrivi il prossimo">fatto</button>';
+}
+
+function collegaPasso(zona) {
+  var p = trovaProgetto(zona.getAttribute("data-id"));
+  var b = zona.querySelector("[data-passo]");
+  if (!p || !b) return;
+  b.onclick = function () {
+    var fatto = b.getAttribute("data-passo") === "fatto";
+    zona.innerHTML =
+      '<label class="scrivi-passo"><span>' + (fatto ? "Fatto. Il prossimo passo?" : "Il prossimo passo?") + "</span>" +
+      '<input type="text" placeholder="una riga, se c\'è"></label>' +
+      '<button type="button" class="pulsante principale" data-azione="salva">Salva</button>' +
+      '<button type="button" class="pulsante" data-azione="annulla">Annulla</button>';
+    var campo = zona.querySelector("input");
+    campo.focus();
+    function conferma() {
+      p.prossimoPasso = campo.value.trim();
+      toccatoOra(p); salva(); disegna();
+    }
+    function rinuncia() { zona.innerHTML = rigaPasso(p); collegaPasso(zona); }
+    zona.querySelector('[data-azione="salva"]').onclick = conferma;
+    zona.querySelector('[data-azione="annulla"]').onclick = rinuncia;
+    campo.onkeydown = function (e) {
+      if (e.key === "Enter") { e.preventDefault(); conferma(); }
+      if (e.key === "Escape") { e.preventDefault(); rinuncia(); }
+    };
+  };
 }
 
 function apriProgetto(id) { location.hash = "#progetto/" + encodeURIComponent(id); }
