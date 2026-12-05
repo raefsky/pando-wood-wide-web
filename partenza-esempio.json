@@ -1,0 +1,16 @@
+{
+  "_nota": "Gli ambiti e i tipi di progetto con cui Pando parte la prima volta. Per usarne di tuoi, copia questo file in personale/partenza.json e cambialo: quella cartella resta solo sul tuo Mac. Dopo il primo avvio tutto si cambia dalla pagina.",
+  "ambiti": [
+    {"id": "a1", "icona": "scuola", "nome": "Scuola e studio", "breve": "scuola", "colore": "#5f7a52"},
+    {"id": "a2", "icona": "podcast", "nome": "Podcast", "breve": "podcast", "colore": "#4f6170"},
+    {"id": "a3", "icona": "musica", "nome": "Musica", "breve": "musica", "colore": "#7a4f63"},
+    {"id": "a4", "icona": "app", "nome": "Piccoli progetti", "breve": "progetti", "colore": "#a07a2a"}
+  ],
+  "tipi": [
+    {"nome": "podcast", "etichette": ["idea di puntata", "ricerca e fonti", "registrazione", "montaggio", "puntata uscita"]},
+    {"nome": "album", "etichette": ["idea", "provini", "registrazione", "mix e master", "pubblicato"]},
+    {"nome": "brano", "etichette": ["idea", "provino", "arrangiamento", "mix", "pubblicato"]},
+    {"nome": "app", "etichette": ["idea", "prototipo", "sviluppo", "rifinitura e prove", "pubblicata"]},
+    {"nome": "scuola", "etichette": ["idea", "preparazione", "stesura", "revisione", "consegnato"]}
+  ]
+}

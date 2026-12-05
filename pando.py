@@ -1,0 +1,618 @@
+#!/usr/bin/env python3
+"""Pando, il programma locale.
+
+Cosa fa:
+1. serve la pagina dell'app all'indirizzo http://127.0.0.1:8765
+2. legge e salva i dati in un solo file JSON, sul Mac;
+3. apre la pagina all'accensione e la prima volta di ogni giorno;
+4. manda i promemoria delle scadenze (vedi promemoria.py);
+5. legge le date di modifica delle cartelle dei progetti (vedi attivita.py).
+
+Comandi:
+  python3 pando.py                 accende Pando e apre la pagina
+  python3 pando.py --installa      attiva l'avvio automatico all'accensione del Mac
+  python3 pando.py --disinstalla   toglie l'avvio automatico e spegne Pando
+
+Usa solo la libreria standard di Python: niente da installare.
+L'app non tocca mai i file dei tuoi progetti.
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+import webbrowser
+from datetime import date, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+import attivita
+import promemoria
+
+PORTA = int(os.environ.get("PANDO_PORTA", "8765"))  # la porta si cambia solo per le prove
+INDIRIZZO = "127.0.0.1"  # solo questo Mac, mai la rete
+CARTELLA_APP = Path(__file__).resolve().parent
+CARTELLA_WEB = CARTELLA_APP / "web"
+
+# Il file dei dati. Si può cambiare con la variabile PANDO_DATI (serve per le prove).
+FILE_DATI = Path(os.environ.get("PANDO_DATI", CARTELLA_APP / "dati" / "pando.json"))
+
+# Gli ambiti e i tipi della prima volta: quelli personali, se ci sono, o l'esempio
+FILE_PARTENZA_PERSONALE = CARTELLA_APP / "personale" / "partenza.json"
+FILE_PARTENZA_ESEMPIO = CARTELLA_APP / "partenza-esempio.json"
+
+# Cose che servono solo al programma (per esempio l'ultima volta che ha aperto la pagina)
+FILE_STATO_LOCALE = FILE_DATI.with_name("stato-locale.json")
+
+ETICHETTA_AVVIO = "local.pando"
+FILE_AVVIO = Path.home() / "Library" / "LaunchAgents" / (ETICHETTA_AVVIO + ".plist")
+OGNI_QUANTO = 300  # secondi tra un controllo e l'altro (5 minuti)
+APRI_DALLE = 6     # la pagina del giorno si apre solo dalle 6 del mattino
+
+MAX_DIMENSIONE = 5 * 1024 * 1024  # 5 MB bastano e avanzano
+ELENCHI = ("ambiti", "progetti", "scadenze", "nati", "idee")
+
+TIPI_FILE = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+}
+
+blocco = threading.Lock()
+
+# Le date di modifica lette dalle cartelle dei progetti. Restano in memoria e basta.
+memoria_attivita = {}
+blocco_attivita = threading.Lock()
+
+
+def partenza():
+    """Gli ambiti e i tipi di progetto della prima volta.
+    Se c'è personale/partenza.json (solo sul tuo Mac) si usa quello, altrimenti l'esempio generico."""
+    for file in (FILE_PARTENZA_PERSONALE, FILE_PARTENZA_ESEMPIO):
+        try:
+            with open(file, encoding="utf-8") as f:
+                scelta = json.load(f)
+            if isinstance(scelta.get("ambiti"), list):
+                return scelta
+        except (OSError, ValueError, AttributeError):
+            continue
+    return {"ambiti": []}
+
+
+def dati_iniziali():
+    """Gli ambiti di partenza. Sono modificabili ed eliminabili tutti."""
+    scelta = partenza()
+    dati = {
+        "versione": 1,
+        "rev": 0,
+        "ambiti": scelta["ambiti"],
+        "progetti": [],
+        "scadenze": [],
+        "nati": [],
+        "idee": [],
+    }
+    if isinstance(scelta.get("tipi"), list):
+        dati["tipi"] = scelta["tipi"]
+    return dati
+
+
+def leggi_dati():
+    if not FILE_DATI.exists():
+        dati = dati_iniziali()
+        scrivi_dati(dati)
+        return dati
+    with open(FILE_DATI, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def scrivi_dati(dati):
+    """Salva in modo sicuro: prima un file temporaneo, poi lo scambio.
+
+    Se qualcosa va storto a metà, il file vecchio resta intatto.
+    Prima dello scambio conserva una copia del file precedente (pando.json.bak).
+    """
+    testo = json.dumps(dati, ensure_ascii=False, indent=2)
+    if len(testo) < 10:
+        raise ValueError("dati vuoti, non salvo")
+    FILE_DATI.parent.mkdir(parents=True, exist_ok=True)
+    temporaneo = FILE_DATI.with_name(FILE_DATI.name + ".tmp")
+    with open(temporaneo, "w", encoding="utf-8") as f:
+        f.write(testo)
+        f.flush()
+        os.fsync(f.fileno())
+    # Controllo: il file scritto si rilegge ed è completo
+    with open(temporaneo, encoding="utf-8") as f:
+        json.load(f)
+    if FILE_DATI.exists() and FILE_DATI.stat().st_size > 0:
+        shutil.copy2(FILE_DATI, FILE_DATI.with_name(FILE_DATI.name + ".bak"))
+    os.replace(temporaneo, FILE_DATI)
+
+
+def modifica_dati(funzione):
+    """Legge, cambia e risalva i dati in un colpo solo. Le pagine aperte se ne accorgono dal numero di revisione."""
+    with blocco:
+        dati = leggi_dati()
+        risultato = funzione(dati)
+        dati["rev"] = int(dati.get("rev") or 0) + 1
+        scrivi_dati(dati)
+        return risultato
+
+
+def impostazioni(dati):
+    imp = {"promemoria": True, "paginaOgniGiorno": True}
+    imp.update(dati.get("impostazioni") or {})
+    return imp
+
+
+def log(testo):
+    print("%s  %s" % (datetime.now().strftime("%Y-%m-%d %H:%M"), testo), flush=True)
+
+
+def espandi(percorso):
+    """Accetta anche percorsi con ~ e con le virgolette che il Finder aggiunge copiando."""
+    return os.path.expanduser(percorso.strip().strip("'\""))
+
+
+COLORE_VALIDO = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def dati_validi(dati):
+    """Controlla che i dati abbiano la forma giusta prima di salvarli.
+    Serve anche come protezione: niente colori o link strani che la pagina potrebbe eseguire."""
+    if not isinstance(dati, dict):
+        return False
+    if not all(isinstance(dati.get(k), list) for k in ELENCHI):
+        return False
+    if not all(isinstance(x, dict) for k in ELENCHI for x in dati[k]):
+        return False
+    for a in dati["ambiti"]:
+        if "colore" in a and not COLORE_VALIDO.match(str(a["colore"])):
+            return False
+    for prog in dati["progetti"]:
+        puntatori = prog.get("puntatori") or []
+        if not isinstance(puntatori, list):
+            return False
+        for punt in puntatori:
+            if not isinstance(punt, dict) or punt.get("tipo") not in ("mac", "link"):
+                return False
+            indirizzo = str(punt.get("indirizzo", ""))
+            if punt["tipo"] == "link" and not re.match(r"^https?://", indirizzo, re.I):
+                return False
+    return True
+
+
+class Gestore(BaseHTTPRequestHandler):
+    def log_message(self, formato, *argomenti):
+        pass  # niente chiacchiere nel terminale
+
+    def rispondi(self, codice, corpo, tipo="application/json; charset=utf-8"):
+        if isinstance(corpo, (dict, list)):
+            corpo = json.dumps(corpo, ensure_ascii=False)
+        if isinstance(corpo, str):
+            corpo = corpo.encode("utf-8")
+        self.send_response(codice)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(corpo)))
+        self.send_header("Cache-Control", "no-store")
+        # Protezioni per il browser:
+        # - la pagina esegue solo i suoi file, niente codice da fuori o inserito nei dati;
+        # - nessun altro sito può mostrarla dentro la sua (per farti cliccare senza che tu lo sappia);
+        # - il browser non indovina il tipo dei file e non dice ai siti esterni da dove arrivi.
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                         "img-src 'self' data:; connect-src 'self'; object-src 'none'; "
+                         "base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def host_ammesso(self):
+        """La richiesta deve essere indirizzata proprio a Pando su questo Mac.
+        Così un sito che si finge "localhost" (DNS rebinding) non può leggere né cambiare i dati."""
+        host = (self.headers.get("Host") or "").strip().lower()
+        if host in ("%s:%d" % (INDIRIZZO, PORTA), "localhost:%d" % PORTA):
+            return True
+        self.rispondi(403, {"errore": "Indirizzo non ammesso"})
+        return False
+
+    def origine_ammessa(self):
+        origine = self.headers.get("Origin")
+        return not origine or origine in ("http://%s:%d" % (INDIRIZZO, PORTA), "http://localhost:%d" % PORTA)
+
+    def do_GET(self):
+        if not self.host_ammesso():
+            return
+        percorso = self.path.split("?")[0]
+        if percorso == "/api/percorso":
+            # Dice solo se un percorso esiste e se è una cartella. Non apre i file.
+            domanda = parse_qs(urlparse(self.path).query).get("p", [""])[0]
+            p = espandi(domanda)
+            try:
+                esiste = bool(domanda) and os.path.exists(p)
+                cartella = esiste and os.path.isdir(p)
+            except OSError:
+                esiste, cartella = False, False
+            self.rispondi(200, {"esiste": esiste, "cartella": cartella})
+            return
+        if percorso == "/api/attivita":
+            # Le date di modifica delle cartelle dei progetti
+            try:
+                with blocco:
+                    dati = leggi_dati()
+                self.rispondi(200, aggiorna_attivita(dati, solo_nuovi=True))
+            except Exception as e:
+                self.rispondi(500, {"errore": "Non riesco a leggere le date: %s" % e})
+            return
+        if percorso == "/api/stato":
+            try:
+                with blocco:
+                    rev = leggi_dati().get("rev")
+            except Exception:
+                rev = None
+            self.rispondi(200, {"rev": rev, "avvioAutomatico": FILE_AVVIO.exists()})
+            return
+        if percorso == "/api/dati":
+            try:
+                with blocco:
+                    self.rispondi(200, leggi_dati())
+            except Exception as e:
+                self.rispondi(500, {"errore": "Non riesco a leggere i dati: %s" % e})
+            return
+        if percorso == "/":
+            percorso = "/index.html"
+        file = (CARTELLA_WEB / percorso.lstrip("/")).resolve()
+        # Si servono solo i file dentro la cartella web
+        if CARTELLA_WEB not in file.parents or not file.is_file():
+            self.rispondi(404, "Non trovato", "text/plain; charset=utf-8")
+            return
+        tipo = TIPI_FILE.get(file.suffix, "application/octet-stream")
+        self.rispondi(200, file.read_bytes(), tipo)
+
+    def do_POST(self):
+        if not self.host_ammesso():
+            return
+        if self.path == "/api/spegni":
+            if not self.origine_ammessa():
+                self.rispondi(403, {"errore": "Origine non ammessa"})
+                return
+            self.rispondi(200, {"ok": True})
+            log("spento dalla pagina")
+            # Uscita "pulita": l'avvio automatico non lo riaccende fino al prossimo login
+            threading.Timer(0.3, lambda: os._exit(0)).start()
+            return
+        self.apri_nel_finder()
+
+    def apri_nel_finder(self):
+        """Mostra nel Finder un percorso. Solo se è un puntatore di un progetto."""
+        if self.path != "/api/apri":
+            self.rispondi(404, {"errore": "Non trovato"})
+            return
+        if not self.origine_ammessa():
+            self.rispondi(403, {"errore": "Origine non ammessa"})
+            return
+        try:
+            lunghezza = int(self.headers.get("Content-Length") or 0)
+            richiesta = json.loads(self.rfile.read(min(lunghezza, 10000)).decode("utf-8"))
+            voluto = richiesta.get("percorso", "")
+        except Exception:
+            self.rispondi(400, {"errore": "Richiesta illeggibile"})
+            return
+        with blocco:
+            try:
+                dati = leggi_dati()
+            except Exception as e:
+                self.rispondi(500, {"errore": str(e)})
+                return
+        noti = set()
+        for prog in dati.get("progetti", []):
+            for punt in prog.get("puntatori", []) or []:
+                if punt.get("tipo") == "mac":
+                    noti.add(punt.get("indirizzo", ""))
+        if not voluto or voluto not in noti:
+            self.rispondi(403, {"errore": "Percorso non presente nei progetti"})
+            return
+        p = espandi(voluto)
+        if not os.path.exists(p):
+            self.rispondi(404, {"errore": "Non trovo questo percorso sul Mac"})
+            return
+        # Una cartella si apre nel Finder; un file si mostra selezionato, senza aprirlo
+        comando = ["open", p] if os.path.isdir(p) else ["open", "-R", p]
+        subprocess.run(comando, check=False)
+        self.rispondi(200, {"ok": True})
+
+    def do_PUT(self):
+        if not self.host_ammesso():
+            return
+        if self.path != "/api/dati":
+            self.rispondi(404, {"errore": "Non trovato"})
+            return
+        # Accetta solo richieste dalla pagina di Pando stessa
+        if not self.origine_ammessa():
+            self.rispondi(403, {"errore": "Origine non ammessa"})
+            return
+        lunghezza = int(self.headers.get("Content-Length") or 0)
+        if lunghezza <= 0 or lunghezza > MAX_DIMENSIONE:
+            self.rispondi(400, {"errore": "Dimensione non valida"})
+            return
+        try:
+            nuovi = json.loads(self.rfile.read(lunghezza).decode("utf-8"))
+        except Exception:
+            self.rispondi(400, {"errore": "Dati illeggibili"})
+            return
+        if not dati_validi(nuovi):
+            self.rispondi(400, {"errore": "Dati non validi, non salvo"})
+            return
+        with blocco:
+            try:
+                attuali = leggi_dati()
+                # Se un'altra finestra ha salvato nel frattempo, non sovrascrivo
+                if nuovi.get("rev") != attuali.get("rev"):
+                    self.rispondi(409, {"errore": "conflitto", "rev": attuali.get("rev")})
+                    return
+                nuovi["rev"] = int(attuali.get("rev") or 0) + 1
+                scrivi_dati(nuovi)
+            except Exception as e:
+                self.rispondi(500, {"errore": "Salvataggio non riuscito: %s" % e})
+                return
+        self.rispondi(200, {"ok": True, "rev": nuovi["rev"]})
+
+
+def apri_pagina():
+    webbrowser.open("http://%s:%d/" % (INDIRIZZO, PORTA))
+
+
+# ---------- La pagina del giorno ----------
+
+def leggi_stato_locale():
+    try:
+        with open(FILE_STATO_LOCALE, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def ricorda_apertura():
+    stato = leggi_stato_locale()
+    stato["ultimaApertura"] = date.today().isoformat()
+    try:
+        FILE_STATO_LOCALE.parent.mkdir(parents=True, exist_ok=True)
+        with open(FILE_STATO_LOCALE, "w", encoding="utf-8") as f:
+            json.dump(stato, f)
+    except OSError as e:
+        log("non riesco a scrivere lo stato locale: %s" % e)
+
+
+def apertura_quotidiana(dati):
+    """Il Mac spesso resta acceso per giorni: la prima volta di ogni giorno riapre la pagina."""
+    if not impostazioni(dati)["paginaOgniGiorno"]:
+        return
+    if datetime.now().hour < APRI_DALLE:
+        return
+    if leggi_stato_locale().get("ultimaApertura") == date.today().isoformat():
+        return
+    ricorda_apertura()
+    apri_pagina()
+
+
+# ---------- I promemoria ----------
+
+def controlla_promemoria(dati):
+    if not impostazioni(dati)["promemoria"] or not promemoria.ora_tranquilla():
+        return
+    for id_scadenza, tipo, giorni in promemoria.cenni_da_dare(dati, date.today()):
+        # Prima si segna il cenno, così non si ripete anche se qualcosa va storto
+        def segna(d, id_scadenza=id_scadenza, tipo=tipo):
+            for s in d["scadenze"]:
+                if s.get("id") == id_scadenza:
+                    promemoria.segna_cenno(s, tipo)
+                    return dict(s)
+            return None
+        s = modifica_dati(segna)
+        if not s:
+            continue
+        log("cenno %s: %s" % (tipo, s.get("titolo")))
+        scelta = promemoria.finestra(promemoria.testo_cenno(s, tipo, giorni),
+                                     ["Sposta…", "Apri Pando", "Va bene"], "Va bene")
+        if scelta == "Apri Pando":
+            apri_pagina()
+        elif scelta == "Sposta…":
+            esito = promemoria.chiedi_spostamento(s)
+            if esito:
+                sposta(id_scadenza, esito[0], esito[1])
+
+
+def sposta(id_scadenza, nuova, motivo):
+    def cambia(d):
+        for s in d["scadenze"]:
+            if s.get("id") == id_scadenza:
+                s.setdefault("spostamenti", []).append(
+                    {"da": s["data"], "a": nuova, "motivo": motivo, "il": date.today().isoformat()})
+                s["data"] = nuova
+    modifica_dati(cambia)
+    log("spostata al %s" % nuova)
+
+
+# ---------- L'attività ----------
+
+def aggiorna_attivita(dati, solo_nuovi=False):
+    """Legge le date di modifica dei puntatori. Con solo_nuovi, solo quelli mai letti.
+    Si leggono solo i percorsi scritti nei progetti, niente altro."""
+    with blocco_attivita:
+        percorsi = attivita.puntatori_mac(dati)
+        for indirizzo in percorsi:
+            if solo_nuovi and indirizzo in memoria_attivita:
+                continue
+            memoria_attivita[indirizzo] = attivita.ultima_modifica(espandi(indirizzo))
+        # Si dimenticano i puntatori tolti dai progetti
+        for indirizzo in list(memoria_attivita):
+            if indirizzo not in percorsi:
+                del memoria_attivita[indirizzo]
+        return dict(memoria_attivita)
+
+
+def ciclo(apri):
+    """Gira in sottofondo: ogni cinque minuti guarda se c'è qualcosa da fare."""
+    while True:
+        try:
+            with blocco:
+                dati = leggi_dati()
+            if apri:
+                apertura_quotidiana(dati)
+            aggiorna_attivita(dati)
+            controlla_promemoria(dati)
+        except Exception as e:
+            log("errore nel controllo: %s" % e)
+        time.sleep(OGNI_QUANTO)
+
+
+# ---------- Avvio automatico ----------
+#
+# macOS non lascia leggere la cartella Documenti ai programmi in sottofondo
+# senza permesso. Per questo l'avvio passa da un piccolo lanciatore, Pando.app,
+# creato con gli strumenti del Mac (AppleScript): così il permesso lo chiede
+# a nome di «Pando», e vale solo per Pando.
+
+APP_LANCIATORE = Path.home() / "Applications" / "Pando.app"
+
+
+def testo_applescript(t):
+    return '"' + t.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def script_lanciatore():
+    programma = testo_applescript(str(CARTELLA_APP / "pando.py"))
+    registro = testo_applescript(str(FILE_DATI.parent / "pando.log"))
+    return """on run
+  set programma to {programma}
+  set registro to {registro}
+  -- Se qualcosa va storto riprova, ma non all'infinito
+  repeat with tentativo from 1 to 5
+    try
+      do shell script "/usr/bin/python3 " & quoted form of programma & " --avvio >> " & quoted form of registro & " 2>&1"
+      return
+    on error
+      delay 30
+    end try
+  end repeat
+end run
+""".format(programma=programma, registro=registro)
+
+
+def costruisci_lanciatore():
+    if APP_LANCIATORE.exists():
+        shutil.rmtree(APP_LANCIATORE)
+    APP_LANCIATORE.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["osacompile", "-o", str(APP_LANCIATORE), "-e", script_lanciatore()], check=True)
+    info = str(APP_LANCIATORE / "Contents" / "Info.plist")
+    for chiave, tipo, valore in (("CFBundleIdentifier", "-string", "local.pando"),
+                                 ("CFBundleName", "-string", "Pando"),
+                                 ("LSUIElement", "-bool", "true")):  # niente icona nel Dock, per ora
+        subprocess.run(["plutil", "-replace", chiave, tipo, valore, info], check=True)
+    # Dopo le modifiche va rifirmato (firma locale, senza account sviluppatore)
+    subprocess.run(["codesign", "--force", "--deep", "-s", "-", str(APP_LANCIATORE)], check=True, capture_output=True)
+
+
+def contenuto_avvio():
+    return """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>{etichetta}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/open</string>
+    <string>-a</string>
+    <string>{app}</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>
+""".format(etichetta=ETICHETTA_AVVIO, app=xml_sicuro(str(APP_LANCIATORE)))
+
+
+def xml_sicuro(t):
+    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def spegni_se_acceso():
+    try:
+        richiesta = urllib.request.Request("http://%s:%d/api/spegni" % (INDIRIZZO, PORTA), data=b"{}", method="POST")
+        urllib.request.urlopen(richiesta, timeout=2)
+        time.sleep(1)
+    except Exception:
+        pass
+
+
+def installa():
+    FILE_DATI.parent.mkdir(parents=True, exist_ok=True)
+    FILE_AVVIO.parent.mkdir(parents=True, exist_ok=True)
+    spegni_se_acceso()
+    dominio = "gui/%d" % os.getuid()
+    subprocess.run(["launchctl", "bootout", dominio + "/" + ETICHETTA_AVVIO], capture_output=True)
+    try:
+        costruisci_lanciatore()
+    except Exception as e:
+        print("Non sono riuscito a creare Pando.app: %s" % e)
+        return 1
+    FILE_AVVIO.write_text(contenuto_avvio(), encoding="utf-8")
+    esito = subprocess.run(["launchctl", "bootstrap", dominio, str(FILE_AVVIO)], capture_output=True, text=True)
+    if esito.returncode != 0:
+        print("Non sono riuscito ad attivare l'avvio automatico:\n" + esito.stderr)
+        return 1
+    print("Fatto. Pando ora si accende da solo quando accendi il Mac.")
+    print("La prima volta macOS chiede se «Pando» può accedere alla cartella Documenti: rispondi Consenti.")
+    print("Se sposti la cartella Pando, rifai questo passaggio.")
+    return 0
+
+
+def disinstalla():
+    dominio = "gui/%d" % os.getuid()
+    subprocess.run(["launchctl", "bootout", dominio + "/" + ETICHETTA_AVVIO], capture_output=True)
+    if FILE_AVVIO.exists():
+        FILE_AVVIO.unlink()
+    spegni_se_acceso()
+    if APP_LANCIATORE.exists():
+        shutil.rmtree(APP_LANCIATORE)
+    print("Fatto. Pando non si accende più da solo, ed è spento.")
+    print("Puoi sempre accenderlo a mano con «Avvia Pando».")
+    return 0
+
+
+def main():
+    if "--installa" in sys.argv:
+        sys.exit(installa())
+    if "--disinstalla" in sys.argv:
+        sys.exit(disinstalla())
+    apri = "--senza-browser" not in sys.argv
+    try:
+        server = ThreadingHTTPServer((INDIRIZZO, PORTA), Gestore)
+    except OSError:
+        # Pando è già acceso: basta aprire la pagina
+        if apri:
+            apri_pagina()
+        return
+    log("Pando è acceso su http://%s:%d (dati in %s)" % (INDIRIZZO, PORTA, FILE_DATI))
+    if apri:
+        ricorda_apertura()
+        threading.Timer(0.5, apri_pagina).start()
+    threading.Thread(target=ciclo, args=(apri,), daemon=True).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

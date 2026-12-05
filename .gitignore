@@ -1,0 +1,25 @@
+# Cose personali: restano solo sul Mac, non entrano mai nel registro delle versioni
+
+# I dati di Pando (progetti, scadenze, registro, copie di sicurezza)
+dati/
+
+# Le scelte di partenza personali
+personale/
+
+# Documenti di lavoro personali
+Specifica app organizzazione lavoro.md
+schizzo_schermata_avvio_quaderno_di_campo.html
+
+# Pagine usate solo per scegliere lo stile
+web/proposta*.html
+
+# Impostazioni di prova degli strumenti
+.claude/
+
+# File che il Mac crea da solo
+.DS_Store
+__pycache__/
+*.pyc
+*.log
+*.bak
+*.tmp
