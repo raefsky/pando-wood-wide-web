@@ -349,6 +349,12 @@ a.link { text-decoration: none; }
 /* ---------- La tavola di Pando ---------- */
 .tavola-testata { color: var(--inchiostro); margin: 10px 0 0; border-bottom: 2px solid var(--inchiostro); }
 .tavola-testata svg { display: block; width: 100%; height: auto; }
+/* Il bosco vivo: ogni albero è un progetto */
+.albero { cursor: pointer; outline: none; transition: color .2s; }
+.albero:hover, .albero:focus-visible { color: var(--colore-albero); }
+.albero.a-frutto { opacity: .4; }
+.albero.a-frutto:hover, .albero.a-frutto:focus-visible { opacity: .85; }
+.albero:focus-visible rect { stroke: var(--accento); stroke-width: 1; stroke-dasharray: 3 3; }
 .testata { border-bottom: none; padding-bottom: 0; }
 
 /* ---------- Icone degli ambiti ---------- */

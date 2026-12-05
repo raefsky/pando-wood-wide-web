@@ -1,23 +1,42 @@
 /* Pando, la tavola del bosco.
    Disegna in SVG la colonia di pioppi tremuli con la radice comune,
    in stile tavola naturalistica (tratto a inchiostro, tratteggio, punteggiato).
-   Il disegno è generato ma sempre uguale: usa un generatore di numeri "fisso". */
+   I numeri "a caso" sono fissi: lo stesso progetto dà sempre lo stesso albero. */
 "use strict";
 
-function disegnaTavolaPando(svg, opzioni) {
+/* ---------- Il bosco vivo ----------
+   Un albero per ogni progetto, tutti sulla stessa radice.
+   L'albero cresce con la fase: seme sotto terra, germoglio, fusto, fiore (con gli
+   amenti), frutto (con la lanugine dei semi). Ogni albero ha la sua forma, che nasce
+   dal progetto stesso e non cambia da un giorno all'altro. I progetti arrivati a
+   frutto restano nel bosco, più chiari. Nessun albero appassisce. */
+
+// Un numero fisso ricavato dal testo: lo stesso progetto dà sempre lo stesso albero
+function semeDaTesto(testo) {
+  var h = 2166136261;
+  for (var i = 0; i < testo.length; i++) { h ^= testo.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 2147483646) + 1;
+}
+
+function generatoreFisso(seme) {
+  var s = seme;
+  var g = {
+    caso: function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; },
+    tra: function (a, b) { return a + (b - a) * g.caso(); }
+  };
+  return g;
+}
+
+/* alberi: [{ id, nome, fase, colore, testo }] in ordine di nascita */
+function disegnaBoscoVivo(svg, alberi, opzioni) {
   opzioni = opzioni || {};
   var NS = "http://www.w3.org/2000/svg";
-  var L = opzioni.larghezza || 960;
-  var A = opzioni.altezza || 300;
+  var L = opzioni.larghezza || 1280;
+  var A = opzioni.altezza || 250;
   var SUOLO = Math.round(A * 0.62);
-  var seme = opzioni.seme || 7;
-
-  // Numeri pseudo-casuali ripetibili
-  function caso() {
-    seme = (seme * 16807) % 2147483647;
-    return (seme - 1) / 2147483646;
-  }
-  function tra(a, b) { return a + (b - a) * caso(); }
+  var RIZOMA = SUOLO + (A - SUOLO) * 0.42;
+  var ALTO = SUOLO - 12;
+  var g0 = generatoreFisso(7);
 
   svg.setAttribute("viewBox", "0 0 " + L + " " + A);
   svg.innerHTML = "";
@@ -31,157 +50,193 @@ function disegnaTavolaPando(svg, opzioni) {
   function linea(d, spessore, padre) {
     return el("path", { d: d, fill: "none", stroke: "currentColor", "stroke-width": spessore, "stroke-linecap": "round", "stroke-linejoin": "round" }, padre);
   }
+  function n1(x) { return x.toFixed(1); }
 
   var gSuolo = el("g", { opacity: "0.9" });
   var gRadici = el("g", {});
-  var gTronchi = el("g", {});
-  var gFoglie = el("g", {});
+  var gAlberi = el("g", {});
 
-  // Il suolo: una linea leggermente mossa e un punteggiato che si dirada verso il basso
+  // Il suolo, come nella tavola di sempre
   var d = "M 0 " + SUOLO;
-  for (var x = 0; x <= L; x += 24) d += " L " + x + " " + (SUOLO + tra(-1.2, 1.2)).toFixed(1);
+  for (var x = 0; x <= L; x += 24) d += " L " + x + " " + n1(SUOLO + g0.tra(-1.2, 1.2));
   linea(d, 1.1, gSuolo);
   for (var i = 0; i < 900; i++) {
-    var px = tra(0, L), py = SUOLO + 4 + Math.pow(caso(), 1.8) * (A - SUOLO - 30);
-    el("circle", { cx: px.toFixed(1), cy: py.toFixed(1), r: tra(0.35, 0.8).toFixed(2), fill: "currentColor", opacity: "0.55" }, gSuolo);
+    var px = g0.tra(0, L), py = SUOLO + 4 + Math.pow(g0.caso(), 1.8) * (A - SUOLO - 30);
+    el("circle", { cx: n1(px), cy: n1(py), r: g0.tra(0.35, 0.8).toFixed(2), fill: "currentColor", opacity: "0.55" }, gSuolo);
   }
-  // Ciuffi d'erba sulla linea del suolo
-  for (var g = 0; g < 70; g++) {
-    var gx = tra(10, L - 10);
+  for (var gg = 0; gg < 70; gg++) {
+    var gx = g0.tra(10, L - 10);
     for (var f = 0; f < 3; f++) {
-      var h = tra(3, 8), inc = tra(-3, 3);
-      linea("M " + gx.toFixed(1) + " " + SUOLO + " q " + (inc / 2).toFixed(1) + " " + (-h / 2).toFixed(1) + " " + inc.toFixed(1) + " " + (-h).toFixed(1), 0.6, gSuolo);
-      gx += tra(1, 2.5);
+      var h = g0.tra(3, 8), inc = g0.tra(-3, 3);
+      linea("M " + n1(gx) + " " + SUOLO + " q " + n1(inc / 2) + " " + n1(-h / 2) + " " + n1(inc) + " " + n1(-h), 0.6, gSuolo);
+      gx += g0.tra(1, 2.5);
     }
   }
 
-  // I fusti: tutti diversi, tutti dalla stessa radice
-  var posizioni = opzioni.fusti || [0.08, 0.17, 0.25, 0.36, 0.45, 0.55, 0.63, 0.74, 0.83, 0.92];
-  var RIZOMA = SUOLO + (A - SUOLO) * 0.42;
+  var n = alberi.length;
+  var passo = n ? (L * 0.86) / n : L;
+  var scala = n > 10 ? Math.max(0.55, 10 / n) : 1;
   var punti = [];
 
-  posizioni.forEach(function (p, n) {
-    var bx = p * L + tra(-8, 8);
-    var alto = (opzioni.altezze ? opzioni.altezze[n] : tra(0.62, 0.95)) * (SUOLO - 12);
+  // Una foglia di pioppo tremulo: tonda con la punta, su un lungo picciolo
+  function foglia(r, fx, fy, dim, padre) {
+    var gf = el("g", { transform: "translate(" + n1(fx) + " " + n1(fy) + ") rotate(" + r.tra(0, 360).toFixed(0) + ")" }, padre);
+    linea("M 0 0 L 0 " + n1(dim * 0.9), 0.45, gf);
+    var piena = r.caso() < 0.35;
+    el("path", {
+      d: "M 0 " + n1(-dim * 0.1) + " C " + n1(-dim) + " " + n1(-dim * 0.1) + ", " + n1(-dim) + " " + n1(-dim * 1.6) +
+        ", 0 " + n1(-dim * 2) + " C " + n1(dim) + " " + n1(-dim * 1.6) + ", " + n1(dim) + " " + n1(-dim * 0.1) + ", 0 " + n1(-dim * 0.1) + " z",
+      fill: piena ? "currentColor" : "none", stroke: "currentColor", "stroke-width": 0.6, "fill-opacity": piena ? 0.85 : 0
+    }, gf);
+    if (!piena) linea("M 0 " + n1(-dim * 0.2) + " L 0 " + n1(-dim * 1.7), 0.35, gf);
+  }
+
+  // Un pioppo: fusto, corteccia, rami, foglie. «come» dice quanto è grande e cosa porta
+  function pioppo(r, bx, alto, come, padre) {
     var top = SUOLO - alto;
-    var base = tra(4.5, 6.5), cima = 1.2;
-    var curva = tra(-6, 6);
-    punti.push({ x: bx, top: top });
-
-    // Contorno del fusto: due linee che si assottigliano
-    var sx = "M " + (bx - base).toFixed(1) + " " + SUOLO + " C " + (bx - base * 0.8 + curva).toFixed(1) + " " + (SUOLO - alto * 0.4).toFixed(1) + ", " +
-      (bx - cima + curva).toFixed(1) + " " + (top + alto * 0.3).toFixed(1) + ", " + (bx - cima + curva * 0.6).toFixed(1) + " " + top.toFixed(1);
-    var dx = "M " + (bx + base).toFixed(1) + " " + SUOLO + " C " + (bx + base * 0.8 + curva).toFixed(1) + " " + (SUOLO - alto * 0.4).toFixed(1) + ", " +
-      (bx + cima + curva).toFixed(1) + " " + (top + alto * 0.3).toFixed(1) + ", " + (bx + cima + curva * 0.6).toFixed(1) + " " + top.toFixed(1);
-    linea(sx, 1, gTronchi);
-    linea(dx, 1, gTronchi);
-
-    // La corteccia del pioppo tremulo: "occhi" scuri e brevi segni orizzontali
+    var base = r.tra(4.5, 6.5) * come.spessore, cima = 1.2;
+    var curva = r.tra(-6, 6) * come.spessore;
+    var sx = "M " + n1(bx - base) + " " + SUOLO + " C " + n1(bx - base * 0.8 + curva) + " " + n1(SUOLO - alto * 0.4) + ", " +
+      n1(bx - cima + curva) + " " + n1(top + alto * 0.3) + ", " + n1(bx - cima + curva * 0.6) + " " + n1(top);
+    var dx = "M " + n1(bx + base) + " " + SUOLO + " C " + n1(bx + base * 0.8 + curva) + " " + n1(SUOLO - alto * 0.4) + ", " +
+      n1(bx + cima + curva) + " " + n1(top + alto * 0.3) + ", " + n1(bx + cima + curva * 0.6) + " " + n1(top);
+    linea(sx, 1, padre);
+    linea(dx, 1, padre);
     for (var o = 0; o < Math.round(alto / 14); o++) {
-      var t = tra(0.05, 0.8);
-      var oy = SUOLO - alto * t;
+      var t = r.tra(0.05, 0.8), oy = SUOLO - alto * t;
       var larg = base * (1 - t) + cima * t;
-      var ox = bx + curva * t * 0.9 + tra(-larg * 0.4, larg * 0.4);
-      if (caso() < 0.45) {
-        el("path", { d: "M " + (ox - 2.2).toFixed(1) + " " + oy.toFixed(1) + " q 2.2 -1.6 4.4 0 q -2.2 1.2 -4.4 0 z", fill: "currentColor" }, gTronchi);
-      } else {
-        linea("M " + (ox - larg * 0.5).toFixed(1) + " " + oy.toFixed(1) + " l " + (larg * 0.7).toFixed(1) + " " + tra(-0.6, 0.6).toFixed(1), 0.6, gTronchi);
-      }
+      var ox = bx + curva * t * 0.9 + r.tra(-larg * 0.4, larg * 0.4);
+      if (r.caso() < 0.45) el("path", { d: "M " + n1(ox - 2.2) + " " + n1(oy) + " q 2.2 -1.6 4.4 0 q -2.2 1.2 -4.4 0 z", fill: "currentColor" }, padre);
+      else linea("M " + n1(ox - larg * 0.5) + " " + n1(oy) + " l " + n1(larg * 0.7) + " " + r.tra(-0.6, 0.6).toFixed(1), 0.6, padre);
     }
-    // Tratteggio d'ombra sul lato destro
     for (var s = 0; s < alto * 0.7; s += 4) {
-      var tt = s / alto, yy = SUOLO - s - 4;
-      var ll = base * (1 - tt) + cima * tt;
-      linea("M " + (bx + curva * tt + ll * 0.35).toFixed(1) + " " + yy.toFixed(1) + " l " + (ll * 0.5).toFixed(1) + " -1.2", 0.45, gTronchi);
+      var tt = s / alto, yy = SUOLO - s - 4, ll = base * (1 - tt) + cima * tt;
+      linea("M " + n1(bx + curva * tt + ll * 0.35) + " " + n1(yy) + " l " + n1(ll * 0.5) + " -1.2", 0.45, padre);
     }
-
-    // Rami: pochi, sottili, verso l'alto
     var rami = [];
-    var nr = 7 + Math.floor(caso() * 4);
-    for (var r = 0; r < nr; r++) {
-      var rt = tra(0.42, 0.97);
-      var ry = SUOLO - alto * rt;
-      var rx = bx + curva * rt * 0.8;
-      var verso = r % 2 === 0 ? -1 : 1;
-      var lung = tra(16, 34) * (1.25 - rt * 0.6);
-      var ex = rx + verso * lung, ey = ry - lung * tra(0.6, 1.1);
-      linea("M " + rx.toFixed(1) + " " + ry.toFixed(1) + " Q " + (rx + verso * lung * 0.3).toFixed(1) + " " + (ry - lung * 0.6).toFixed(1) + " " + ex.toFixed(1) + " " + ey.toFixed(1), 0.7, gTronchi);
+    for (var k = 0; k < come.rami; k++) {
+      var rt = r.tra(0.42, 0.97), ry = SUOLO - alto * rt, rx = bx + curva * rt * 0.8;
+      var verso = k % 2 === 0 ? -1 : 1;
+      var lung = r.tra(16, 34) * (1.25 - rt * 0.6) * come.chioma;
+      var ex = rx + verso * lung, ey = ry - lung * r.tra(0.6, 1.1);
+      linea("M " + n1(rx) + " " + n1(ry) + " Q " + n1(rx + verso * lung * 0.3) + " " + n1(ry - lung * 0.6) + " " + n1(ex) + " " + n1(ey), 0.7, padre);
       rami.push([ex, ey]);
       rami.push([(rx + ex) / 2, (ry + ey) / 2 - 3]);
     }
     rami.push([bx + curva * 0.6, top]);
-
-    // Le foglie: tonde con la punta, su un lungo picciolo (per questo tremano al vento)
     rami.forEach(function (pt) {
-      var nf = 9 + Math.floor(caso() * 8);
-      for (var k = 0; k < nf; k++) {
-        var ang = tra(0, Math.PI * 2);
-        var dist = tra(1, 13);
-        var fx = pt[0] + Math.cos(ang) * dist, fy = pt[1] + Math.sin(ang) * dist * 0.8;
-        var dim = tra(2.8, 4.6);
-        var rot = tra(0, 360);
-        var gf = el("g", { transform: "translate(" + fx.toFixed(1) + " " + fy.toFixed(1) + ") rotate(" + rot.toFixed(0) + ")" }, gFoglie);
-        linea("M 0 0 L 0 " + (dim * 0.9).toFixed(1), 0.45, gf);
-        var piena = caso() < 0.35;
-        el("path", {
-          d: "M 0 " + (-dim * 0.1).toFixed(1) + " C " + (-dim).toFixed(1) + " " + (-dim * 0.1).toFixed(1) + ", " + (-dim).toFixed(1) + " " + (-dim * 1.6).toFixed(1) +
-            ", 0 " + (-dim * 2).toFixed(1) + " C " + dim.toFixed(1) + " " + (-dim * 1.6).toFixed(1) + ", " + dim.toFixed(1) + " " + (-dim * 0.1).toFixed(1) + ", 0 " + (-dim * 0.1).toFixed(1) + " z",
-          fill: piena ? "currentColor" : "none", stroke: "currentColor", "stroke-width": 0.6, "fill-opacity": piena ? 0.85 : 0
-        }, gf);
-        if (!piena) linea("M 0 " + (-dim * 0.2).toFixed(1) + " L 0 " + (-dim * 1.7).toFixed(1), 0.35, gf);
+      var nf = Math.round((come.foglie[0] + r.caso() * (come.foglie[1] - come.foglie[0])) * scala);
+      for (var q = 0; q < nf; q++) {
+        var ang = r.tra(0, Math.PI * 2), dist = r.tra(1, 13) * come.chioma;
+        foglia(r, pt[0] + Math.cos(ang) * dist, pt[1] + Math.sin(ang) * dist * 0.8, r.tra(2.8, 4.6), padre);
       }
     });
+    // Gli amenti: i fiori del pioppo, a grappolo, che pendono dai rami
+    if (come.amenti) {
+      rami.filter(function (_, i) { return i % 2 === 0; }).slice(0, 7).forEach(function (pt) {
+        var ax = pt[0] + r.tra(-6, 6), ay = pt[1] + r.tra(9, 13), lu = r.tra(11, 15), pend = r.tra(-2.5, 2.5);
+        linea("M " + n1(ax) + " " + n1(ay - 4) + " L " + n1(ax) + " " + n1(ay), 0.5, padre);
+        linea("M " + n1(ax) + " " + n1(ay) + " q " + n1(pend) + " " + n1(lu / 2) + " " + n1(pend * 1.6) + " " + n1(lu), 3.4, padre).setAttribute("stroke-opacity", "0.35");
+        linea("M " + n1(ax) + " " + n1(ay) + " q " + n1(pend) + " " + n1(lu / 2) + " " + n1(pend * 1.6) + " " + n1(lu), 0.6, padre);
+        for (var m = 0; m < 7; m++) {
+          var my = ay + lu * (m + 0.5) / 7, mx = ax + pend * 1.6 * (m + 0.5) / 7;
+          el("circle", { cx: n1(mx + (m % 2 ? 0.9 : -0.9)), cy: n1(my), r: "0.75", fill: "currentColor" }, padre);
+        }
+      });
+    }
+    // La lanugine: i semi col pappo bianco che il vento porta via
+    if (come.lanugine) {
+      for (var w = 0; w < 9; w++) {
+        var lx = bx + r.tra(14, 60), ly = top + r.tra(-10, alto * 0.4);
+        el("circle", { cx: n1(lx), cy: n1(ly), r: "1", fill: "currentColor" }, padre);
+        for (var p = 0; p < 8; p++) {
+          var a = p * Math.PI / 4 + r.tra(-0.25, 0.25), lp = r.tra(3.8, 5.2);
+          linea("M " + n1(lx) + " " + n1(ly) + " q " + n1(Math.cos(a) * lp * 0.5) + " " + n1(Math.sin(a) * lp * 0.5 - 0.6) + " " + n1(Math.cos(a) * lp) + " " + n1(Math.sin(a) * lp), 0.4, padre);
+        }
+      }
+    }
+    return top;
+  }
 
-    // Dal fusto scende la radice che si unisce al rizoma comune
-    var rr = "M " + bx.toFixed(1) + " " + SUOLO + " C " + (bx + tra(-6, 6)).toFixed(1) + " " + (SUOLO + 12).toFixed(1) + ", " +
-      (bx + tra(-10, 10)).toFixed(1) + " " + (RIZOMA - 10).toFixed(1) + ", " + (bx + tra(-4, 4)).toFixed(1) + " " + RIZOMA.toFixed(1);
-    linea(rr, 1.6, gRadici);
+  // Seme: sotto terra, già attaccato alla radice comune
+  function semeSottoTerra(r, bx, padre) {
+    var sy = SUOLO + (RIZOMA - SUOLO) * 0.45, rot = r.tra(-30, 30);
+    el("ellipse", { cx: n1(bx), cy: n1(sy), rx: "5.6", ry: "3.5", transform: "rotate(" + rot.toFixed(0) + " " + n1(bx) + " " + n1(sy) + ")", fill: "none", stroke: "currentColor", "stroke-width": 0.9 }, padre);
+    linea("M " + n1(bx - 3) + " " + n1(sy - 0.6) + " q 3 -1.6 6 0 M " + n1(bx - 2.4) + " " + n1(sy + 1) + " q 2.4 -1 4.8 0", 0.45, padre);
+    linea("M " + n1(bx + 1) + " " + n1(sy - 3.4) + " q 1 -3.4 -0.6 -6.4", 0.7, padre);
+    return SUOLO - 4;
+  }
+
+  // Germoglio: un pollone appena uscito dal suolo
+  function germoglio(r, bx, padre) {
+    var hp = r.tra(20, 28);
+    linea("M " + n1(bx) + " " + SUOLO + " Q " + n1(bx + r.tra(-3, 3)) + " " + n1(SUOLO - hp / 2) + " " + n1(bx + r.tra(-2, 2)) + " " + n1(SUOLO - hp), 1, padre);
+    for (var pf = 0; pf < 5; pf++) {
+      var py2 = SUOLO - hp + pf * hp * 0.16, ver = pf % 2 ? 1 : -1;
+      var gp = el("g", { transform: "translate(" + n1(bx + ver * 3) + " " + n1(py2) + ") rotate(" + (ver * r.tra(30, 70)).toFixed(0) + ")" }, padre);
+      el("path", { d: "M 0 0 C -3 0, -3 -4.5, 0 -5.5 C 3 -4.5, 3 0, 0 0 z", fill: "none", stroke: "currentColor", "stroke-width": 0.6 }, gp);
+    }
+    return SUOLO - hp;
+  }
+
+  alberi.forEach(function (a, i) {
+    var r = generatoreFisso(semeDaTesto(a.id));
+    var bx = n === 1 ? L / 2 : L * 0.07 + passo * (i + 0.5) + r.tra(-1, 1) * Math.min(8, passo * 0.12);
+    var aFrutto = a.fase === "frutto";
+    var g = el("g", { "class": "albero" + (aFrutto ? " a-frutto" : ""), "data-id": a.id, tabindex: "0", role: "link",
+      "aria-label": a.nome + (a.testo ? ", " + a.testo : ""), style: "--colore-albero:" + (a.colore || "currentColor") }, gAlberi);
+    el("title", {}, g).textContent = a.nome + (a.testo ? " · " + a.testo : "");
+    var zona = el("rect", { fill: "transparent", stroke: "none" }, g);
+    var top;
+    if (a.fase === "seme") top = semeSottoTerra(r, bx, g);
+    else if (a.fase === "germoglio") top = germoglio(r, bx, g);
+    else if (a.fase === "fusto") top = pioppo(r, bx, r.tra(0.36, 0.46) * ALTO, { spessore: 0.7 * scala + 0.3, chioma: 0.75 * scala + 0.25, rami: 4, foglie: [6, 10] }, g);
+    else if (a.fase === "fiore") top = pioppo(r, bx, r.tra(0.68, 0.8) * ALTO, { spessore: scala, chioma: scala, rami: 7 + Math.floor(r.caso() * 3), foglie: [8, 13], amenti: true }, g);
+    else top = pioppo(r, bx, r.tra(0.82, 0.95) * ALTO, { spessore: scala, chioma: scala, rami: 8 + Math.floor(r.caso() * 3), foglie: [9, 15], lanugine: true }, g);
+    // La sua radice scende fino a quella comune
+    var dalSuolo = a.fase === "seme" ? SUOLO + (RIZOMA - SUOLO) * 0.45 + 2 : SUOLO;
+    linea("M " + n1(bx) + " " + n1(dalSuolo) + " C " + n1(bx + r.tra(-6, 6)) + " " + n1(dalSuolo + 10) + ", " +
+      n1(bx + r.tra(-8, 8)) + " " + n1(RIZOMA - 8) + ", " + n1(bx + r.tra(-3, 3)) + " " + n1(RIZOMA), a.fase === "seme" ? 0.8 : 1.6, g);
+    // La zona sensibile al clic: tutta la striscia dell'albero, dalla cima alla radice
+    var largo = Math.min(passo * 0.9, 90);
+    zona.setAttribute("x", n1(bx - largo / 2));
+    zona.setAttribute("y", n1(Math.max(0, top - 16)));
+    zona.setAttribute("width", n1(largo));
+    zona.setAttribute("height", n1(RIZOMA + 4 - Math.max(0, top - 16)));
+    punti.push({ x: bx });
   });
 
   // Il rizoma: una sola radice che unisce tutti i fusti
-  var rz = "M " + (punti[0].x - 40).toFixed(1) + " " + (RIZOMA + 4).toFixed(1);
-  punti.forEach(function (pt, i) {
-    var cx = i === 0 ? pt.x - 20 : (punti[i - 1].x + pt.x) / 2;
-    rz += " Q " + cx.toFixed(1) + " " + (RIZOMA + tra(-6, 8)).toFixed(1) + " " + pt.x.toFixed(1) + " " + (RIZOMA + tra(-2, 2)).toFixed(1);
+  if (!punti.length) {
+    // Ancora nessun progetto: la radice c'è già, con qualche seme che aspetta
+    [0.18, 0.37, 0.58, 0.81].forEach(function (p) { punti.push({ x: p * L }); });
+    punti.forEach(function (pt) {
+      var sy = SUOLO + (RIZOMA - SUOLO) * 0.5;
+      el("ellipse", { cx: n1(pt.x), cy: n1(sy), rx: "3.6", ry: "2.2", fill: "none", stroke: "currentColor", "stroke-width": 0.8, opacity: "0.8" }, gRadici);
+      linea("M " + n1(pt.x) + " " + n1(sy + 2.2) + " Q " + n1(pt.x + g0.tra(-3, 3)) + " " + n1((sy + RIZOMA) / 2) + " " + n1(pt.x) + " " + n1(RIZOMA), 0.7, gRadici);
+    });
+  }
+  var inizio = Math.min(punti[0].x - 40, L * 0.04), fine = Math.max(punti[punti.length - 1].x + 44, L * 0.96);
+  var rz = "M " + n1(inizio) + " " + n1(RIZOMA + 4);
+  var prec = inizio;
+  punti.forEach(function (pt) {
+    rz += " Q " + n1((prec + pt.x) / 2) + " " + n1(RIZOMA + g0.tra(-6, 8)) + " " + n1(pt.x) + " " + n1(RIZOMA + g0.tra(-2, 2));
+    prec = pt.x;
   });
-  rz += " Q " + (punti[punti.length - 1].x + 20).toFixed(1) + " " + (RIZOMA + 6).toFixed(1) + " " + (punti[punti.length - 1].x + 44).toFixed(1) + " " + (RIZOMA + 2).toFixed(1);
+  rz += " Q " + n1((prec + fine) / 2) + " " + n1(RIZOMA + 6) + " " + n1(fine) + " " + n1(RIZOMA + 2);
   linea(rz, 2.4, gRadici);
-  // Tratteggio lungo il rizoma, come una radice incisa
-  for (var tx = punti[0].x - 30; tx < punti[punti.length - 1].x + 36; tx += 5) {
-    linea("M " + tx.toFixed(1) + " " + (RIZOMA - 1).toFixed(1) + " l 2 3", 0.4, gRadici);
-  }
+  for (var tx = inizio + 10; tx < fine - 4; tx += 5) linea("M " + n1(tx) + " " + n1(RIZOMA - 1) + " l 2 3", 0.4, gRadici);
 
-  // I polloni: giovani fusti che spuntano dalla radice comune
-  for (var pp = 0; pp < punti.length - 1; pp++) {
-    if (caso() < 0.35) continue;
-    var sxp = (punti[pp].x + punti[pp + 1].x) / 2 + tra(-10, 10);
-    var hp = tra(14, 34);
-    linea("M " + sxp.toFixed(1) + " " + RIZOMA.toFixed(1) + " Q " + (sxp + tra(-5, 5)).toFixed(1) + " " + ((RIZOMA + SUOLO) / 2).toFixed(1) + " " + sxp.toFixed(1) + " " + SUOLO, 0.9, gRadici);
-    linea("M " + sxp.toFixed(1) + " " + SUOLO + " L " + (sxp + tra(-2, 2)).toFixed(1) + " " + (SUOLO - hp).toFixed(1), 1, gTronchi);
-    for (var pf = 0; pf < 5; pf++) {
-      var py2 = SUOLO - hp + pf * hp * 0.16, ver = pf % 2 ? 1 : -1;
-      var gp = el("g", { transform: "translate(" + (sxp + ver * 3).toFixed(1) + " " + py2.toFixed(1) + ") rotate(" + (ver * tra(30, 70)).toFixed(0) + ")" }, gFoglie);
-      el("path", { d: "M 0 0 C -3 0, -3 -4.5, 0 -5.5 C 3 -4.5, 3 0, 0 0 z", fill: "none", stroke: "currentColor", "stroke-width": 0.6 }, gp);
-    }
-  }
-
-  // Radichette che scendono dal rizoma, ramificate
   function radichetta(x0, y0, lung, ang, spess, livello) {
     var x1 = x0 + Math.cos(ang) * lung, y1 = y0 + Math.sin(ang) * lung;
-    linea("M " + x0.toFixed(1) + " " + y0.toFixed(1) + " Q " + ((x0 + x1) / 2 + tra(-4, 4)).toFixed(1) + " " + ((y0 + y1) / 2).toFixed(1) + " " + x1.toFixed(1) + " " + y1.toFixed(1), spess, gRadici);
+    linea("M " + n1(x0) + " " + n1(y0) + " Q " + n1((x0 + x1) / 2 + g0.tra(-4, 4)) + " " + n1((y0 + y1) / 2) + " " + n1(x1) + " " + n1(y1), spess, gRadici);
     if (livello < 3 && y1 < A - 22) {
-      var figli = 1 + Math.floor(caso() * 2);
-      for (var c = 0; c < figli; c++) radichetta(x1, y1, lung * tra(0.45, 0.7), ang + tra(-0.7, 0.7), spess * 0.65, livello + 1);
+      var figli = 1 + Math.floor(g0.caso() * 2);
+      for (var c = 0; c < figli; c++) radichetta(x1, y1, lung * g0.tra(0.45, 0.7), ang + g0.tra(-0.7, 0.7), spess * 0.65, livello + 1);
     }
   }
-  for (var q = 0; q < 34; q++) {
-    var qx = tra(punti[0].x - 30, punti[punti.length - 1].x + 30);
-    radichetta(qx, RIZOMA + 2, tra(12, 26), Math.PI / 2 + tra(-0.6, 0.6), 0.8, 0);
-  }
+  for (var q = 0; q < 34; q++) radichetta(g0.tra(inizio + 10, fine - 10), RIZOMA + 2, g0.tra(12, 26), Math.PI / 2 + g0.tra(-0.6, 0.6), 0.8, 0);
 
-  // Didascalia da tavola
-  if (opzioni.didascalia !== false) {
-    var testo = el("text", { x: L / 2, y: A - 6, "text-anchor": "middle", fill: "currentColor", "font-style": "italic", "font-size": opzioni.dimensioneDidascalia || 16, "font-family": opzioni.carattere || "serif" });
-    testo.textContent = opzioni.didascalia || "Populus tremuloides. Fusti diversi, una sola radice.";
-  }
+  var testo = el("text", { x: L / 2, y: A - 6, "text-anchor": "middle", fill: "currentColor", "font-style": "italic", "font-size": opzioni.dimensioneDidascalia || 16, "font-family": opzioni.carattere || "serif" });
+  testo.textContent = n ? "Populus tremuloides. Fusti diversi, una sola radice." : "La radice c'è già. Il bosco cresce con i tuoi progetti.";
 }

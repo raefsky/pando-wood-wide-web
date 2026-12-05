@@ -280,11 +280,36 @@ function disegna() {
   var p = m ? trovaProgetto(decodeURIComponent(m[1])) : null;
   $("vista-casa").hidden = !!p;
   $("vista-progetto").hidden = !p;
+  disegnaBosco();
   if (p) { disegnaSchedaProgetto(p); return; }
   disegnaFiltri();
   disegnaProgetti();
   disegnaScadenze();
   disegnaNati();
+}
+
+/* Il bosco in testa alla pagina: un albero per progetto, in ordine di nascita.
+   Si ridisegna solo quando cambia qualcosa che si vede (nome, fase, colore). */
+var firmaBosco = null;
+function disegnaBosco() {
+  var alberi = stato.dati.progetti.slice().sort(function (a, b) {
+    var x = a.creato || "", y = b.creato || "";
+    return x !== y ? (x < y ? -1 : 1) : (a.id < b.id ? -1 : 1);
+  }).map(function (p) {
+    var a = trovaAmbito(p.ambito);
+    return { id: p.id, nome: p.nome, fase: p.fase, colore: a ? a.colore : "", testo: etichettaFase(p) };
+  });
+  var firma = JSON.stringify(alberi);
+  if (firma === firmaBosco) return;
+  firmaBosco = firma;
+  var svg = $("tavola");
+  // Senza progetti il cielo vuoto non serve: la tavola è più bassa
+  disegnaBoscoVivo(svg, alberi, { larghezza: 1280, altezza: alberi.length ? 250 : 200, carattere: "Didot, serif", dimensioneDidascalia: 17 });
+  svg.querySelectorAll(".albero").forEach(function (g) {
+    var apri = function () { apriProgetto(g.getAttribute("data-id")); };
+    g.addEventListener("click", apri);
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); apri(); } });
+  });
 }
 
 function elencoFiltri() {
@@ -1842,7 +1867,6 @@ window.addEventListener("hashchange", function () { disegna(); window.scrollTo(0
 setInterval(disegna, 10 * 60 * 1000);
 document.addEventListener("visibilitychange", function () { if (!document.hidden) disegna(); });
 
-disegnaTavolaPando($("tavola"), { larghezza: 1280, altezza: 250, carattere: "Didot, serif", dimensioneDidascalia: 17 });
 
 // Se un promemoria sposta una scadenza, la pagina aperta si aggiorna da sola
 setInterval(controllaRevisione, 20000);
