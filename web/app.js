@@ -20,7 +20,15 @@ var ICONE_AMBITO = [
   ["scuola", "lente sulla foglia"],
   ["podcast", "orecchio di mare"],
   ["musica", "uccello che canta"],
-  ["app", "favo d'api"]
+  ["app", "favo d'api"],
+  ["scrittura", "felce"],
+  ["arte", "farfalla"],
+  ["fotografia", "libellula"],
+  ["casa", "nido"],
+  ["cucina", "melagrana"],
+  ["salute", "camomilla"],
+  ["viaggi", "rondine"],
+  ["lavoro", "formica"]
 ];
 
 /* Etichette di partenza delle cinque fasi, per tipo di progetto.
@@ -843,8 +851,11 @@ function moduloAmbito(a) {
     }).join("") + "</select></label>" +
     '<div class="campo"><span>Icona</span><div class="scelta-icone">' +
     ICONE_AMBITO.map(function (ic) {
-      return '<label title="' + esc(ic[1]) + '"><input type="radio" name="icona" value="' + ic[0] + '"' + (a.icona === ic[0] ? " checked" : "") + '>' +
-        '<svg class="icona-ambito" aria-hidden="true"><use href="#ambito-' + ic[0] + '"/></svg>' + esc(ic[1]) + "</label>";
+      // Un'icona già usata da un altro ambito si può scegliere lo stesso, ma lo si dice
+      var gia = stato.dati.ambiti.filter(function (x) { return x !== a && x.icona === ic[0]; }).map(nomeBreve);
+      return '<label title="' + esc(ic[1]) + (gia.length ? ", già in " + esc(gia.join(", ")) : "") + '"' + (gia.length ? ' class="gia-usata"' : "") + '><input type="radio" name="icona" value="' + ic[0] + '"' + (a.icona === ic[0] ? " checked" : "") + '>' +
+        '<svg class="icona-ambito" aria-hidden="true"><use href="#ambito-' + ic[0] + '"/></svg>' + esc(ic[1]) +
+        (gia.length ? '<span class="gia">già in ' + esc(gia.join(", ")) + "</span>" : "") + "</label>";
     }).join("") +
     '<label><input type="radio" name="icona" value=""' + (!a.icona ? " checked" : "") + '><svg class="icona-ambito" aria-hidden="true"></svg>nessuna</label>' +
     "</div></div>" +

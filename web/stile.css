@@ -349,6 +349,9 @@ a.link { text-decoration: none; }
 .scelta-icone label:has(input:checked) { border-color: var(--inchiostro); }
 .scelta-icone label:has(input:focus-visible) { outline: 2px solid var(--accento); }
 .scelta-icone .icona-ambito { width: 40px; height: 40px; }
+.scelta-icone label { width: 92px; text-align: center; }
+.scelta-icone .gia { font-family: var(--serif); font-style: italic; font-size: 13px; color: var(--inchiostro-tenue); line-height: 1.1; }
+.scelta-icone .gia-usata .icona-ambito { opacity: .55; }
 
 /* Finestra larga (date fisse) */
 dialog.larga { width: min(860px, 94vw); }
