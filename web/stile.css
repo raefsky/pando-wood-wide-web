@@ -50,6 +50,10 @@ h1, h2, h3, .titolo-progetto, .numero-giorni {
 h1 { font-size: 58px; line-height: 1; margin: 0; letter-spacing: 0.01em; }
 .motto { font-family: var(--serif); font-style: italic; font-size: 19px; margin: 4px 0 0; color: var(--inchiostro-tenue); }
 .testata-destra { text-align: right; }
+.sottofondo { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 6px; }
+.sottofondo .link { font-size: 14px; }
+.sottofondo .link[aria-pressed="true"] { color: var(--accento); }
+.sottofondo input[type="range"] { width: 110px; accent-color: var(--accento); }
 .data-oggi { margin: 0 0 8px; font-family: var(--serif); font-size: 22px; }
 .comandi { display: flex; gap: 18px; justify-content: flex-end; }
 

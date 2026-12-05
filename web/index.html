@@ -224,6 +224,10 @@
         <button type="button" class="link" id="apri-ambiti">Ambiti</button>
         <button type="button" class="link" id="apri-impostazioni">Impostazioni</button>
       </div>
+      <div class="sottofondo">
+        <input type="range" id="volume-sottofondo" min="0" max="100" step="5" aria-label="Volume del sottofondo" hidden>
+        <button type="button" class="link" id="sottofondo" aria-pressed="false" title="Il vento nel bosco e poche note, a volume basso">♪ sottofondo</button>
+      </div>
     </div>
   </header>
   <div class="tavola-testata"><svg id="tavola" role="group" aria-label="Il bosco dei tuoi progetti: un pioppo per progetto, tutti dalla stessa radice"></svg></div>
@@ -278,5 +282,6 @@
 
 <script src="tavola.js"></script>
 <script src="app.js"></script>
+<script src="sottofondo.js"></script>
 </body>
 </html>
