@@ -313,11 +313,38 @@ function passaIlFiltro(p) {
 
 function perNome(a, b) { return a.nome.localeCompare(b.nome, "it", { sensitivity: "base" }); }
 
+/* L'ordine dei progetti: per nome, oppure dall'ultimo toccato.
+   La scelta resta in questo browser, non nei dati. */
+var ORDINI = [["nome", "per nome"], ["recenti", "dall'ultimo toccato"]];
+function ordineScelto() {
+  try { return localStorage.getItem("pando-ordine") === "recenti" ? "recenti" : "nome"; } catch (e) { return "nome"; }
+}
+function perRecenti(a, b) {
+  var x = ultimaAttivitaDi(a), y = ultimaAttivitaDi(b);
+  if (x !== y) return x < y ? 1 : -1;
+  return perNome(a, b);
+}
+function disegnaOrdine(quanti) {
+  var zona = $("ordine-progetti");
+  zona.hidden = quanti < 2;
+  var scelto = ordineScelto();
+  zona.innerHTML = "<span>In ordine:</span>" + ORDINI.map(function (o) {
+    return '<button type="button" class="link" data-ordine="' + o[0] + '" aria-pressed="' + (o[0] === scelto) + '">' + o[1] + "</button>";
+  }).join('<span aria-hidden="true">·</span>');
+  zona.querySelectorAll("[data-ordine]").forEach(function (b) {
+    b.onclick = function () {
+      try { localStorage.setItem("pando-ordine", b.getAttribute("data-ordine")); } catch (e) { /* senza memoria vale per ora */ }
+      disegnaProgetti();
+    };
+  });
+}
+
 function disegnaProgetti() {
-  var tutti = stato.dati.progetti.slice().sort(perNome);
+  var tutti = stato.dati.progetti.slice().sort(ordineScelto() === "recenti" ? perRecenti : perNome);
   var vivi = tutti.filter(function (p) { return p.fase !== "frutto"; });
   var visibili = vivi.filter(passaIlFiltro);
   var box = $("progetti");
+  disegnaOrdine(visibili.length);
 
   if (!vivi.length) {
     box.innerHTML = '<p class="vuoto">Nessun progetto in crescita. Aggiungine uno quando ti va.</p>';
