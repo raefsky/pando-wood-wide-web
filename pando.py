@@ -833,6 +833,73 @@ FILE_DA_METTERE = ["pando.py", "promemoria.py", "attivita.py", "partenza-esempio
                    "web/prima.js", "web/sottofondo.js"]
 
 
+# La finestra del .dmg: sfondo di Pando, l'app a sinistra, Applicazioni a destra.
+# Lo sfondo è icona/sfondo-dmg.svg, reso in icona/sfondo-dmg.tiff (a due misure, per gli
+# schermi normali e Retina) con: swift icona/rendi-svg.swift ... e tiffutil -cathidpicheck.
+FINESTRA_DMG = """
+tell application "Finder"
+  tell disk "%s"
+    open
+    set current view of container window to icon view
+    set toolbar visible of container window to false
+    set statusbar visible of container window to false
+    set bounds of container window to {200, 120, 800, 568}
+    set opzioni to the icon view options of container window
+    set arrangement of opzioni to not arranged
+    set icon size of opzioni to 112
+    set text size of opzioni to 13
+    set background picture of opzioni to file ".background:sfondo.tiff"
+    set position of item "%s.app" of container window to {150, 210}
+    set position of item "Applicazioni" of container window to {450, 210}
+    close
+    open
+    update without registering applications
+    delay 2
+    try
+      set bounds of container window to {200, 120, 800, 568}
+    end try
+    delay 1
+    close
+  end tell
+end tell
+"""
+
+
+def crea_dmg(vassoio, destinazione):
+    """Crea il .dmg con la finestra curata e l'icona del disco.
+    Se il Finder non si lascia comandare, il .dmg viene lo stesso, solo più semplice."""
+    grezzo = destinazione.with_name("grezzo.dmg")
+    mega = sum(f.stat().st_size for f in vassoio.rglob("*") if f.is_file() and not f.is_symlink()) // 2**20
+    subprocess.run(["hdiutil", "create", "-volname", NOME_APP, "-srcfolder", str(vassoio), "-ov",
+                    "-fs", "HFS+", "-format", "UDRW", "-size", "%dm" % (mega + 20), str(grezzo)],
+                   check=True, capture_output=True)
+    uscita = subprocess.run(["hdiutil", "attach", "-readwrite", "-noverify", str(grezzo)],
+                            check=True, capture_output=True, text=True).stdout
+    disco = Path(uscita.strip().splitlines()[-1].split("\t")[-1].strip())
+    try:
+        finestra = subprocess.run(["osascript", "-e", FINESTRA_DMG % (disco.name, NOME_APP)],
+                                  capture_output=True, text=True)
+        if finestra.returncode != 0:
+            print("La finestra del .dmg resta semplice: il Finder non ha risposto (%s)"
+                  % finestra.stderr.strip())
+        # L'icona del disco si mette per ultima, dopo il lavoro del Finder
+        shutil.copy2(CARTELLA_APP / "icona" / "Pando.icns", disco / ".VolumeIcon.icns")
+        # Il segno "ha un'icona sua" (kHasCustomIcon) nelle informazioni del Finder
+        if shutil.which("SetFile"):
+            subprocess.run(["SetFile", "-a", "C", str(disco)], capture_output=True)
+        else:
+            subprocess.run(["xattr", "-wx", "com.apple.FinderInfo", "00000000000000000400" + "0" * 44,
+                            str(disco)], capture_output=True)
+        subprocess.run(["sync"])
+    finally:
+        subprocess.run(["hdiutil", "detach", str(disco)], capture_output=True)
+    if destinazione.exists():
+        destinazione.unlink()
+    subprocess.run(["hdiutil", "convert", str(grezzo), "-format", "UDZO", "-o", str(destinazione)],
+                   check=True, capture_output=True)
+    grezzo.unlink()
+
+
 def costruisci():
     """Crea dist/Pando.app e dist/Pando.dmg partendo da questa cartella. Non installa niente."""
     dist = CARTELLA_APP / "dist"
@@ -867,8 +934,9 @@ def costruisci():
     vassoio.mkdir()
     shutil.copytree(app, vassoio / app.name, symlinks=True)
     os.symlink("/Applications", vassoio / "Applicazioni")
-    subprocess.run(["hdiutil", "create", "-volname", NOME_APP, "-srcfolder", str(vassoio), "-ov",
-                    "-format", "UDZO", str(dist / (NOME_APP + ".dmg"))], check=True, capture_output=True)
+    (vassoio / ".background").mkdir()
+    shutil.copy2(CARTELLA_APP / "icona" / "sfondo-dmg.tiff", vassoio / ".background" / "sfondo.tiff")
+    crea_dmg(vassoio, dist / (NOME_APP + ".dmg"))
     shutil.rmtree(vassoio)
     # Resta solo il .dmg: una seconda Pando.app sul Mac confonderebbe il Finder e Spotlight
     shutil.rmtree(app)

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" width="1200" height="840">
+  <rect width="600" height="420" fill="#f5f0e4"/>
+  <rect x="14" y="14" width="572" height="392" fill="none" stroke="#2a251f" stroke-width="1"/>
+  <rect x="19" y="19" width="562" height="382" fill="none" stroke="#2a251f" stroke-width="0.4"/>
+  <text x="300" y="68" text-anchor="middle" font-family="Didot, Georgia, serif" font-size="34" fill="#2a251f">Pando</text>
+  <text x="300" y="92" text-anchor="middle" font-family="Didot, Georgia, serif" font-style="italic" font-size="15" fill="#6a6052">dalla stessa radice</text>
+  <!-- il fusto che porta da Pando ad Applicazioni -->
+  <g fill="none" stroke="#2a251f" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M222 214 C 262 196, 300 230, 338 210 C 354 201, 368 206, 379 206" stroke-width="1.6"/>
+    <path d="M371 199 L381 206 L371 213" stroke-width="1.6"/>
+    <!-- due foglioline di pioppo -->
+    <path d="M262 207 C 256 192, 266 182, 274 180 C 276 190, 272 201, 262 207 Z" stroke-width="1" fill="#7a9a5a" fill-opacity=".35"/>
+    <path d="M262 207 L271 186" stroke-width=".6"/>
+    <path d="M318 214 C 326 226, 340 228, 346 224 C 340 216, 330 212, 318 214 Z" stroke-width="1" fill="#7a9a5a" fill-opacity=".35"/>
+    <path d="M318 214 L341 222" stroke-width=".6"/>
+  </g>
+  <text x="300" y="352" text-anchor="middle" font-family="Didot, Georgia, serif" font-style="italic" font-size="16" fill="#2a251f">Trascina Pando nella cartella Applicazioni</text>
+  <text x="300" y="374" text-anchor="middle" font-family="Helvetica Neue, Helvetica, sans-serif" font-size="11" fill="#6a6052">poi aprila da lì</text>
+</svg>
