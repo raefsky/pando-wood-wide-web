@@ -1,6 +1,9 @@
 /* Pando: stile da tavola illustrata e quaderno di campo.
    Prima versione sobria, da rifinire alla tappa 6. */
 
+/* Testo grande, scelto nelle Impostazioni: tutta la pagina un po' più grande */
+html.testo-grande { zoom: 1.2; }
+
 :root {
   --carta: #f5f0e4;
   --carta-scura: #ebe4d3;

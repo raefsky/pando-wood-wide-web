@@ -829,7 +829,8 @@ def testo_applescript(t):
 
 
 FILE_DA_METTERE = ["pando.py", "promemoria.py", "attivita.py", "partenza-esempio.json",
-                   "web/index.html", "web/app.js", "web/stile.css", "web/tavola.js"]
+                   "web/index.html", "web/app.js", "web/stile.css", "web/tavola.js",
+                   "web/prima.js"]
 
 
 def costruisci():

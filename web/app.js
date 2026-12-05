@@ -205,6 +205,7 @@ function carica() {
       var ricolorati = d.ambiti.filter(function (a) { return a.colore === "#a0522d"; });
       ricolorati.forEach(function (a) { a.colore = "#6e6496"; });
       nascondiErrori();
+      applicaTestoGrande();
       disegna();
       caricaAttivita();
       completaDallaPartenza(d);
@@ -1671,6 +1672,14 @@ function controllaRevisione() {
 
 /* --- Impostazioni --- */
 
+/* Testo grande: la scelta sta nelle impostazioni (così va anche nelle copie),
+   e una copia resta nel browser perché prima.js la applichi subito all'apertura */
+function applicaTestoGrande() {
+  var si = !!(stato.dati.impostazioni && stato.dati.impostazioni.testoGrande);
+  document.documentElement.classList.toggle("testo-grande", si);
+  try { localStorage.setItem("pando-testo-grande", si ? "1" : "0"); } catch (e) { /* va bene lo stesso */ }
+}
+
 function finestraImpostazioni() {
   var imp = Object.assign({ promemoria: true, paginaOgniGiorno: true, copiaOgni: 30 }, stato.dati.impostazioni || {});
   var scelteCopia = [[14, "ogni due settimane"], [30, "ogni mese"], [90, "ogni tre mesi"], [0, "mai"]];
@@ -1690,6 +1699,10 @@ function finestraImpostazioni() {
       return '<option value="' + c[0] + '"' + (c[0] === +imp.copiaOgni ? " selected" : "") + ">" + c[1] + "</option>";
     }).join("") + "</select></label>" +
 
+    '<h3 style="font-size:17px;margin-top:18px">Lettura</h3>' +
+    '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="testoGrande"' + (imp.testoGrande ? " checked" : "") + "> testo grande</span></label></div>" +
+    '<p class="aiuto" style="margin:0 0 8px">Tutta la pagina un po\' più grande, per leggere con comodo.</p>' +
+
     '<h3 style="font-size:17px;margin-top:18px">Pando sul Mac</h3>' +
     '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="avvio-mac" disabled> accendi Pando quando accendi il Mac</span></label></div>' +
     '<p class="aiuto" id="stato-avvio" style="margin:0 0 8px"></p>' +
@@ -1700,8 +1713,10 @@ function finestraImpostazioni() {
       stato.dati.impostazioni = Object.assign({}, stato.dati.impostazioni || {}, {
         promemoria: $("modulo").elements.promemoria.checked,
         paginaOgniGiorno: $("modulo").elements.pagina.checked,
-        copiaOgni: parseInt(v("copiaOgni"), 10) || 0
+        copiaOgni: parseInt(v("copiaOgni"), 10) || 0,
+        testoGrande: $("modulo").elements.testoGrande.checked
       });
+      applicaTestoGrande();
       salva(); return true;
     }
   );
