@@ -153,7 +153,8 @@ function testoToccato(iso) {
   if (g <= 0) return "toccato oggi";
   if (g === 1) return "toccato ieri";
   if (g < 7) return "toccato " + g + " giorni fa";
-  return "fermo da " + g + " giorni";
+  // Senza rimprovero: si dice solo quando è stata l'ultima volta
+  return "ultima volta " + testoTempoFa(iso);
 }
 
 function testoTempoFa(iso) {
