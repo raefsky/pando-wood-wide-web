@@ -323,10 +323,10 @@ function disegnaProgetti() {
   } else if (!visibili.length) {
     box.innerHTML = '<p class="vuoto">Niente qui, per questo filtro.</p>';
   } else {
-    box.innerHTML = visibili.map(function (p, i) {
+    box.innerHTML = visibili.map(function (p) {
       var a = trovaAmbito(p.ambito);
-      var pezzi = ["Fig. " + (i + 1), p.fase + " (" + etichettaFase(p) + ")"];
-      if (p.tipo) pezzi.push(p.tipo);
+      // Solo l'essenziale: la pianta disegnata dice già la fase, il tipo si vede nella scheda
+      var pezzi = [etichettaFase(p)];
       var t = testoToccato(ultimaAttivitaDi(p));
       if (t) pezzi.push(t);
       return '<button type="button" class="riga-progetto" data-id="' + esc(p.id) + '"' +
@@ -334,7 +334,7 @@ function disegnaProgetti() {
         '<svg class="ic" aria-hidden="true"><use href="#' + esc(p.fase) + '"/></svg>' +
         "<span>" +
         '<span class="titolo-progetto" style="display:block">' + esc(p.nome) + "</span>" +
-        '<span class="didascalia" style="display:block">' + esc(pezzi.join(", ")) + "</span>" +
+        '<span class="didascalia" style="display:block">' + esc(pezzi.join(" · ")) + "</span>" +
         (p.prossimoPasso ? '<span class="prossimo" style="display:block"><b>Prossimo passo:</b> ' + esc(p.prossimoPasso) + "</span>" : "") +
         "</span>" + iconaAmbito(a) + "</button>";
     }).join("");
