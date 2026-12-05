@@ -1576,9 +1576,11 @@ function finestraImpostazioni() {
       return '<option value="' + c[0] + '"' + (c[0] === +imp.copiaOgni ? " selected" : "") + ">" + c[1] + "</option>";
     }).join("") + "</select></label>" +
 
-    '<h3 style="font-size:17px;margin-top:18px">Avvio automatico</h3>' +
-    '<p class="aiuto" id="stato-avvio" style="margin-top:4px">Controllo...</p>' +
-    '<p><button type="button" class="link" id="spegni">Spegni Pando adesso</button></p>' +
+    '<h3 style="font-size:17px;margin-top:18px">Pando sul Mac</h3>' +
+    '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="avvio-mac" disabled> accendi Pando quando accendi il Mac</span></label></div>' +
+    '<p class="aiuto" id="stato-avvio" style="margin:0 0 8px"></p>' +
+    '<p style="display:flex;gap:18px;flex-wrap:wrap;margin:0"><button type="button" class="link" id="spegni">Spegni Pando adesso</button>' +
+    '<button type="button" class="link" id="togli-pando">Togli Pando dal Mac</button></p>' +
     pulsanti(false),
     function () {
       stato.dati.impostazioni = Object.assign({}, stato.dati.impostazioni || {}, {
@@ -1594,9 +1596,20 @@ function finestraImpostazioni() {
     fetch("/api/stato", { cache: "no-store" })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        $("stato-avvio").textContent = j.avvioAutomatico
-          ? "Attivo: Pando si accende da solo con il Mac. Per toglierlo, doppio clic su «Disattiva avvio automatico» nella cartella di Pando."
-          : "Non attivo. Per attivarlo, doppio clic su «Attiva avvio automatico» nella cartella di Pando.";
+        var spunta = $("avvio-mac");
+        if (!spunta) return;
+        spunta.checked = !!j.avvioAutomatico;
+        stato.cartellaDati = j.cartellaDati;
+        if (!j.dallApp) {
+          spunta.disabled = true;
+          $("stato-avvio").textContent = "Si sceglie aprendo Pando dalla sua app.";
+        } else if (!j.appAlSuoPosto) {
+          spunta.disabled = true;
+          $("stato-avvio").textContent = "Prima sposta Pando nella cartella Applicazioni e riaprilo da lì.";
+        } else {
+          spunta.disabled = false;
+          $("stato-avvio").textContent = "";
+        }
         $("stato-copia").textContent = j.ultimaCopia
           ? "Ultima copia esportata: " + testoTempoFa(j.ultimaCopia) + "."
           : "Nessuna copia esportata, per ora.";
@@ -1632,13 +1645,56 @@ function finestraImpostazioni() {
         .catch(function () { alert("Il programma di Pando sembra spento."); });
     });
   };
+  $("avvio-mac").onchange = function () {
+    var spunta = this;
+    fetch("/api/avvio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ attivo: spunta.checked }) })
+      .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
+      .then(function (x) {
+        if (!x.r.ok) { alert(x.j.errore || "Non ci sono riuscito."); spunta.checked = !spunta.checked; return; }
+        $("stato-avvio").textContent = x.j.avvioAutomatico ? "Da domani Pando si accende da solo con il Mac." : "Pando non si accenderà più da solo.";
+      })
+      .catch(function () { spunta.checked = !spunta.checked; });
+  };
+  $("togli-pando").onclick = finestraTogliPando;
   $("spegni").onclick = function () {
     if (!confirm("Spengo Pando? I promemoria si fermano finché non lo riaccendi o riaccendi il Mac.")) return;
     fetch("/api/spegni", { method: "POST" }).then(function () {
       chiudiFinestra();
-      mostraAvviso("Pando è spento. Per riaccenderlo: doppio clic su «Avvia Pando».");
+      mostraAvviso("Pando è spento. Per riaccenderlo, clic sull’icona di Pando.");
     });
   };
+}
+
+/* Togliere Pando dal Mac, senza lasciare niente in giro */
+function finestraTogliPando() {
+  apriFinestra(
+    "<h3>Togliere Pando dal Mac</h3>" +
+    "<p>Pando ha messo sul tuo Mac solo queste cose:</p>" +
+    '<ul style="margin:0 0 12px;padding-left:20px">' +
+    "<li>l'app Pando;</li>" +
+    "<li>la cartella dei suoi dati" + (stato.cartellaDati ? ': <span class="didascalia" style="display:inline">' + esc(stato.cartellaDati) + "</span>" : "") + ";</li>" +
+    "<li>se l'hai scelto, il piccolo file che lo accende con il Mac.</li></ul>" +
+    '<p>Se vuoi tenere i tuoi progetti, prima <a class="link" href="/api/esporta" download>esporta una copia</a>.</p>' +
+    '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="dati"> togli anche i dati</span></label></div>' +
+    '<p class="aiuto">I dati vanno nel Cestino: finché non lo svuoti, si possono ancora recuperare.</p>' +
+    "<p>Alla fine ti mostro l'app nel Finder: trascinala nel Cestino e Pando non lascia più niente.</p>" +
+    '<div class="pulsanti"><div class="pulsanti-destra">' +
+    '<button type="submit" class="pulsante" value="annulla" formnovalidate>Annulla</button>' +
+    '<button type="submit" class="pulsante principale" value="salva">Togli Pando</button></div></div>',
+    function () {
+      var anche = $("modulo").elements.dati.checked;
+      if (anche && !confirm("Tolgo anche i tuoi dati? Vanno nel Cestino.")) return false;
+      fetch("/api/togli", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dati: anche }) })
+        .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
+        .then(function (x) {
+          if (!x.r.ok) { alert(x.j.errore || "Non ci sono riuscito."); return; }
+          stato.bloccato = true;
+          mostraAvviso("Pando è stato tolto. Ultimo passo: trascina l'app Pando nel Cestino, dalla finestra del Finder che si è aperta. Poi puoi chiudere questa pagina.");
+        })
+        .catch(function () { alert("Il programma di Pando sembra spento."); });
+      return true;
+    }
+  );
 }
 
 /* ---------- Avvio ---------- */

@@ -26,3 +26,6 @@ __pycache__/
 
 # Proposte di icona, solo da guardare
 icona/proposta-*
+
+# L’app e il .dmg costruiti
+dist/
