@@ -28,7 +28,15 @@ var ICONE_AMBITO = [
   ["cucina", "melagrana"],
   ["salute", "camomilla"],
   ["viaggi", "rondine"],
-  ["lavoro", "formica"]
+  ["lavoro", "formica"],
+  ["lettura", "erbario"],
+  ["famiglia", "ghiande"],
+  ["giardino", "carota"],
+  ["sport", "lepre"],
+  ["conti", "pigna"],
+  ["comunita", "stormo"],
+  ["video", "gufo"],
+  ["artigianato", "lumaca"]
 ];
 
 /* Etichette di partenza delle cinque fasi, per tipo di progetto.
