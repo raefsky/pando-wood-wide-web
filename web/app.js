@@ -151,13 +151,20 @@ function testoTempoFa(iso) {
 
 /* ---------- Caricare e salvare ---------- */
 
-function mostraAvviso(testo, bottone, azione) {
+/* L'avviso in cima. «tipo» dice di che avviso si tratta: un salvataggio
+   riuscito toglie solo gli avvisi di errore, non quello con «Annulla». */
+var tempoAvviso = null;
+function mostraAvviso(testo, bottone, azione, tipo, secondi) {
   var box = $("avviso");
+  clearTimeout(tempoAvviso);
   box.innerHTML = esc(testo) + (bottone ? ' <button type="button" class="pulsante">' + esc(bottone) + "</button>" : "");
+  box.setAttribute("data-tipo", tipo || "errore");
   box.hidden = false;
   if (bottone) box.querySelector("button").onclick = azione;
+  if (secondi) tempoAvviso = setTimeout(nascondiAvviso, secondi * 1000);
 }
-function nascondiAvviso() { $("avviso").hidden = true; }
+function nascondiAvviso() { clearTimeout(tempoAvviso); $("avviso").hidden = true; }
+function nascondiErrori() { if ($("avviso").getAttribute("data-tipo") === "errore") nascondiAvviso(); }
 
 function carica() {
   fetch("/api/dati", { cache: "no-store" })
@@ -177,7 +184,7 @@ function carica() {
         if (a.icona === undefined && iconePartenza[a.id]) a.icona = iconePartenza[a.id];
       });
       if (!Array.isArray(d.tipi)) d.tipi = JSON.parse(JSON.stringify(TIPI_PREDEFINITI));
-      nascondiAvviso();
+      nascondiErrori();
       disegna();
       caricaAttivita();
       completaDallaPartenza(d);
@@ -209,7 +216,7 @@ function salva() {
       stato.inSalvataggio = false;
       if (x.r.ok) {
         stato.dati.rev = x.j.rev;
-        nascondiAvviso();
+        nascondiErrori();
         caricaAttivita(); // se è stato aggiunto un puntatore, si legge subito la sua data
         if (stato.daSalvare) salva();
       } else if (x.r.status === 409) {
@@ -487,12 +494,7 @@ function moduloProgetto(p) {
     '<label class="campo"><span>Note</span><textarea name="note">' + esc(p.note) + "</textarea></label>" +
     pulsanti(!nuovo),
     function (azione) {
-      if (azione === "elimina") {
-        if (!confirm("Elimino il progetto «" + p.nome + "»? Le scadenze collegate restano, senza collegamento.")) return false;
-        stato.dati.progetti = stato.dati.progetti.filter(function (x) { return x.id !== p.id; });
-        stato.dati.scadenze.forEach(function (s) { if (s.progetto === p.id) s.progetto = null; });
-        salva(); tornaACasa(); disegna(); return true;
-      }
+      if (azione === "elimina") return eliminaProgetto(p);
       var m = $("modulo").elements;
       var dati = {
         nome: v("nome"),
@@ -519,6 +521,29 @@ function moduloProgetto(p) {
       salva(); disegna(); return true;
     }
   );
+}
+
+/* Eliminare un progetto, con la possibilità di tornare indietro subito */
+function eliminaProgetto(p) {
+  var collegate = stato.dati.scadenze.filter(function (s) { return s.progetto === p.id; });
+  var domanda = "Elimino il progetto «" + p.nome + "»?";
+  if (collegate.length) domanda += " Le sue scadenze restano, senza collegamento.";
+  if (!confirm(domanda)) return false;
+  var posto = stato.dati.progetti.indexOf(p);
+  stato.dati.progetti.splice(posto, 1);
+  collegate.forEach(function (s) { s.progetto = null; });
+  chiudiFinestra();
+  salva(); tornaACasa(); disegna();
+  mostraAvviso("Ho eliminato «" + p.nome + "».", "Annulla", function () {
+    if (trovaProgetto(p.id)) { nascondiAvviso(); return; }
+    stato.dati.progetti.splice(Math.min(posto, stato.dati.progetti.length), 0, p);
+    collegate.forEach(function (s) {
+      if (stato.dati.scadenze.indexOf(s) > -1 && !s.progetto) s.progetto = p.id;
+    });
+    nascondiAvviso();
+    salva(); disegna();
+  }, "annulla", 15);
+  return true;
 }
 
 /* --- Scadenza --- */
@@ -970,7 +995,8 @@ function disegnaSchedaProgetto(p) {
     '<div><h2 class="scheda-titolo">' + esc(p.nome) + "</h2>" +
     '<p class="didascalia">' + esc(pezzi.join(", ")) + "</p></div>" +
     iconaAmbito(a) +
-    '<button type="button" class="link" id="modifica-progetto">Modifica</button>' +
+    '<span class="azioni-scheda"><button type="button" class="link" id="modifica-progetto">Modifica</button>' +
+    '<button type="button" class="link" id="elimina-progetto">Elimina</button></span>' +
     "</header>" +
 
     '<section class="scheda-sezione">' +
@@ -1006,6 +1032,7 @@ function disegnaSchedaProgetto(p) {
 
   $("torna").onclick = tornaACasa;
   $("modifica-progetto").onclick = function () { moduloProgetto(p); };
+  $("elimina-progetto").onclick = function () { eliminaProgetto(p); };
   $("cambia-etichette").onclick = function () { moduloEtichette(p); };
   document.querySelectorAll("#vista-progetto .fase").forEach(function (b) {
     b.onclick = function () {
@@ -1640,7 +1667,7 @@ function finestraImpostazioni() {
           if (!x.r.ok) { alert(x.j.errore || "Non sono riuscito a riprendere i dati."); return; }
           chiudiFinestra();
           carica();
-          mostraAvviso("Ho ripreso i dati dalla copia. Quelli di prima sono nella cartella «dati», nel file " + x.j.daParte + ".");
+          mostraAvviso("Ho ripreso i dati dalla copia. Quelli di prima sono messi da parte, accanto ai dati di Pando, nel file " + x.j.daParte + ".", null, null, "info");
         })
         .catch(function () { alert("Il programma di Pando sembra spento."); });
     });

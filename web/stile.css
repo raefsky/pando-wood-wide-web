@@ -179,6 +179,7 @@ h2 { font-size: 30px; margin: 0; }
   text-align: center;
 }
 .avviso button { margin-left: 12px; }
+.azioni-scheda { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 
 /* Finestra dei moduli */
 dialog {
