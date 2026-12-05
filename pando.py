@@ -617,36 +617,94 @@ def testo_applescript(t):
 
 
 def script_lanciatore():
-    programma = testo_applescript(str(CARTELLA_APP / "pando.py"))
-    registro = testo_applescript(str(FILE_DATI.parent / "pando.log"))
-    return """on run
-  set programma to {programma}
-  set registro to {registro}
-  -- Se qualcosa va storto riprova, ma non all'infinito
-  repeat with tentativo from 1 to 5
-    try
-      do shell script "/usr/bin/python3 " & quoted form of programma & " --avvio >> " & quoted form of registro & " 2>&1"
-      return
-    on error
-      delay 30
-    end try
-  end repeat
+    """Pando.app resta aperta finché Pando è acceso: nel Dock ha il pallino sotto l'icona.
+    - aprirla (o cliccarla nel Dock) accende Pando, o apre la pagina se è già acceso;
+    - «Esci» dal Dock spegne Pando;
+    - se Pando si spegne in un altro modo (dalla pagina), l'app si chiude da sola.
+    Niente variabili che durano tra un'apertura e l'altra: AppleScript le riscriverebbe
+    dentro l'app, e la firma non sarebbe più valida."""
+    pagina = "http://%s:%d/" % (INDIRIZZO, PORTA)
+    valori = {
+        "programma": testo_applescript(str(CARTELLA_APP / "pando.py")),
+        "registro": testo_applescript(str(FILE_DATI.parent / "pando.log")),
+        "pagina": testo_applescript(pagina),
+        "stato": testo_applescript(pagina + "api/stato"),
+        "spegni": testo_applescript(pagina + "api/spegni"),
+        "origine": testo_applescript("Origin: http://%s:%d" % (INDIRIZZO, PORTA)),
+    }
+    return """on acceso()
+  try
+    set codice to do shell script "/usr/bin/curl -s -m 3 -o /dev/null -w '%{{http_code}}' " & quoted form of {stato}
+    return codice is "200"
+  on error
+    return false
+  end try
+end acceso
+
+on accendi()
+  -- Pando parte in sottofondo e apre la pagina da solo
+  do shell script "/usr/bin/python3 " & quoted form of {programma} & " --avvio >> " & quoted form of {registro} & " 2>&1 &"
+end accendi
+
+on run
+  if acceso() then
+    open location {pagina}
+  else
+    accendi()
+  end if
 end run
-""".format(programma=programma, registro=registro)
+
+on reopen
+  if acceso() then
+    open location {pagina}
+  else
+    accendi()
+  end if
+end reopen
+
+on idle
+  if not acceso() then
+    delay 5
+    if not acceso() then quit
+  end if
+  return 30
+end idle
+
+on quit
+  try
+    do shell script "/usr/bin/curl -s -m 3 -X POST -H " & quoted form of {origine} & " -d '{{}}' " & quoted form of {spegni}
+  end try
+  continue quit
+end quit
+""".format(**valori)
 
 
 def costruisci_lanciatore():
     if APP_LANCIATORE.exists():
         shutil.rmtree(APP_LANCIATORE)
     APP_LANCIATORE.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["osacompile", "-o", str(APP_LANCIATORE), "-e", script_lanciatore()], check=True)
+    # -s: l'app resta aperta (serve per il pallino nel Dock e per riaprire la pagina)
+    subprocess.run(["osacompile", "-s", "-o", str(APP_LANCIATORE), "-e", script_lanciatore()], check=True)
     info = str(APP_LANCIATORE / "Contents" / "Info.plist")
     for chiave, tipo, valore in (("CFBundleIdentifier", "-string", "local.pando"),
                                  ("CFBundleName", "-string", "Pando"),
-                                 ("LSUIElement", "-bool", "true")):  # niente icona nel Dock, per ora
+                                 ("CFBundleDisplayName", "-string", "Pando")):
         subprocess.run(["plutil", "-replace", chiave, tipo, valore, info], check=True)
+    subprocess.run(["plutil", "-remove", "LSUIElement", info], capture_output=True)
+    icona = CARTELLA_APP / "icona" / "Pando.icns"
+    if icona.exists():
+        shutil.copy2(icona, APP_LANCIATORE / "Contents" / "Resources" / "applet.icns")
     # Dopo le modifiche va rifirmato (firma locale, senza account sviluppatore)
     subprocess.run(["codesign", "--force", "--deep", "-s", "-", str(APP_LANCIATORE)], check=True, capture_output=True)
+
+
+def chiudi_app():
+    """Chiude Pando.app se è aperta (e con lei Pando)."""
+    try:
+        subprocess.run(["osascript", "-e", 'if application id "local.pando" is running then tell application id "local.pando" to quit'],
+                       capture_output=True, timeout=20)
+    except subprocess.TimeoutExpired:
+        pass  # un'app che non risponde si chiude da sola quando Pando è spento
 
 
 def contenuto_avvio():
@@ -684,6 +742,7 @@ def installa():
     FILE_DATI.parent.mkdir(parents=True, exist_ok=True)
     FILE_AVVIO.parent.mkdir(parents=True, exist_ok=True)
     spegni_se_acceso()
+    chiudi_app()
     dominio = "gui/%d" % os.getuid()
     subprocess.run(["launchctl", "bootout", dominio + "/" + ETICHETTA_AVVIO], capture_output=True)
     try:
@@ -697,6 +756,7 @@ def installa():
         print("Non sono riuscito ad attivare l'avvio automatico:\n" + esito.stderr)
         return 1
     print("Fatto. Pando ora si accende da solo quando accendi il Mac.")
+    print("Trovi Pando nella cartella Applicazioni della tua cartella Inizio: trascinalo nel Dock, se ti va.")
     print("La prima volta macOS chiede se «Pando» può accedere alla cartella Documenti: rispondi Consenti.")
     print("Se sposti la cartella Pando, rifai questo passaggio.")
     return 0
@@ -708,6 +768,7 @@ def disinstalla():
     if FILE_AVVIO.exists():
         FILE_AVVIO.unlink()
     spegni_se_acceso()
+    chiudi_app()
     if APP_LANCIATORE.exists():
         shutil.rmtree(APP_LANCIATORE)
     print("Fatto. Pando non si accende più da solo, ed è spento.")
