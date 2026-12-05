@@ -304,7 +304,7 @@ class Gestore(BaseHTTPRequestHandler):
                 self.rispondi(403, {"errore": "Origine non ammessa"})
                 return
             self.rispondi(200, {"ok": True})
-            log("spento dalla pagina")
+            log("spento (dalla pagina o con «Esci» dal Dock)")
             # Uscita "pulita": l'avvio automatico non lo riaccende fino al prossimo login
             threading.Timer(0.3, lambda: os._exit(0)).start()
             return
