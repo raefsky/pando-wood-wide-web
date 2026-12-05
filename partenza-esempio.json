@@ -1,16 +1,214 @@
 {
-  "_nota": "Gli ambiti e i tipi di progetto con cui Pando parte la prima volta. Per usarne di tuoi, copia questo file in personale/partenza.json e cambialo: quella cartella resta solo sul tuo Mac. Dopo il primo avvio tutto si cambia dalla pagina.",
+  "_nota": "Gli ambiti e i tipi di progetto con cui Pando parte la prima volta. Per usarne di tuoi, copia questo file in personale/partenza.json e cambialo: quella cartella resta solo sul tuo Mac. Dopo il primo avvio tutto si cambia dalla pagina. Ogni ambito può avere i suoi tipi di data, ciascuno con le tappe da proporre prima (quanti giorni prima, cosa fare).",
   "ambiti": [
-    {"id": "a1", "icona": "scuola", "nome": "Scuola e studio", "breve": "scuola", "colore": "#5f7a52"},
-    {"id": "a2", "icona": "podcast", "nome": "Podcast", "breve": "podcast", "colore": "#4f6170"},
-    {"id": "a3", "icona": "musica", "nome": "Musica", "breve": "musica", "colore": "#7a4f63"},
-    {"id": "a4", "icona": "app", "nome": "Piccoli progetti", "breve": "progetti", "colore": "#a07a2a"}
+    {
+      "id": "a1",
+      "icona": "scuola",
+      "nome": "Scuola e studio",
+      "breve": "scuola",
+      "colore": "#5f7a52",
+      "tipiData": [
+        {
+          "id": "t-doc",
+          "nome": "documenti e burocrazia",
+          "tappe": [
+            {
+              "giorniPrima": 7,
+              "titolo": "preparare la bozza"
+            },
+            {
+              "giorniPrima": 2,
+              "titolo": "rileggere e sistemare"
+            }
+          ]
+        },
+        {
+          "id": "t-lez",
+          "nome": "preparazione delle lezioni",
+          "tappe": [
+            {
+              "giorniPrima": 2,
+              "titolo": "preparare i materiali"
+            }
+          ]
+        },
+        {
+          "id": "t-ver",
+          "nome": "verifiche e correzioni",
+          "tappe": [
+            {
+              "giorniPrima": 4,
+              "titolo": "preparare il testo della verifica"
+            }
+          ]
+        },
+        {
+          "id": "t-con",
+          "nome": "consigli e riunioni",
+          "tappe": [
+            {
+              "giorniPrima": 3,
+              "titolo": "controllare voti e note della classe"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a2",
+      "icona": "podcast",
+      "nome": "Podcast",
+      "breve": "podcast",
+      "colore": "#4f6170",
+      "tipiData": [
+        {
+          "id": "t-pun",
+          "nome": "uscita di una puntata",
+          "tappe": [
+            {
+              "giorniPrima": 4,
+              "titolo": "registrare"
+            },
+            {
+              "giorniPrima": 2,
+              "titolo": "montare"
+            }
+          ]
+        },
+        {
+          "id": "t-ospi",
+          "nome": "intervista",
+          "tappe": [
+            {
+              "giorniPrima": 2,
+              "titolo": "preparare le domande"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a3",
+      "icona": "musica",
+      "nome": "Musica",
+      "breve": "musica",
+      "colore": "#7a4f63",
+      "tipiData": [
+        {
+          "id": "t-conc",
+          "nome": "concerto",
+          "tappe": [
+            {
+              "giorniPrima": 7,
+              "titolo": "scaletta"
+            },
+            {
+              "giorniPrima": 1,
+              "titolo": "prova generale"
+            }
+          ]
+        },
+        {
+          "id": "t-cons",
+          "nome": "consegna",
+          "tappe": [
+            {
+              "giorniPrima": 5,
+              "titolo": "mix finale"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a4",
+      "icona": "app",
+      "nome": "Piccoli progetti",
+      "breve": "progetti",
+      "colore": "#a07a2a",
+      "tipiData": [
+        {
+          "id": "t-app",
+          "nome": "appuntamento",
+          "tappe": []
+        },
+        {
+          "id": "t-cg",
+          "nome": "consegna",
+          "tappe": [
+            {
+              "giorniPrima": 7,
+              "titolo": "prima bozza"
+            },
+            {
+              "giorniPrima": 2,
+              "titolo": "rilettura"
+            }
+          ]
+        },
+        {
+          "id": "t-bur",
+          "nome": "burocrazia",
+          "tappe": [
+            {
+              "giorniPrima": 5,
+              "titolo": "raccogliere i documenti"
+            }
+          ]
+        }
+      ]
+    }
   ],
   "tipi": [
-    {"nome": "podcast", "etichette": ["idea di puntata", "ricerca e fonti", "registrazione", "montaggio", "puntata uscita"]},
-    {"nome": "album", "etichette": ["idea", "provini", "registrazione", "mix e master", "pubblicato"]},
-    {"nome": "brano", "etichette": ["idea", "provino", "arrangiamento", "mix", "pubblicato"]},
-    {"nome": "app", "etichette": ["idea", "prototipo", "sviluppo", "rifinitura e prove", "pubblicata"]},
-    {"nome": "scuola", "etichette": ["idea", "preparazione", "stesura", "revisione", "consegnato"]}
+    {
+      "nome": "podcast",
+      "etichette": [
+        "idea di puntata",
+        "ricerca e fonti",
+        "registrazione",
+        "montaggio",
+        "puntata uscita"
+      ]
+    },
+    {
+      "nome": "album",
+      "etichette": [
+        "idea",
+        "provini",
+        "registrazione",
+        "mix e master",
+        "pubblicato"
+      ]
+    },
+    {
+      "nome": "brano",
+      "etichette": [
+        "idea",
+        "provino",
+        "arrangiamento",
+        "mix",
+        "pubblicato"
+      ]
+    },
+    {
+      "nome": "app",
+      "etichette": [
+        "idea",
+        "prototipo",
+        "sviluppo",
+        "rifinitura e prove",
+        "pubblicata"
+      ]
+    },
+    {
+      "nome": "scuola",
+      "etichette": [
+        "idea",
+        "preparazione",
+        "stesura",
+        "revisione",
+        "consegnato"
+      ]
+    }
   ]
 }

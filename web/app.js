@@ -180,6 +180,7 @@ function carica() {
       nascondiAvviso();
       disegna();
       caricaAttivita();
+      completaDallaPartenza(d);
     })
     .catch(function (e) {
       mostraAvviso("Non riesco a leggere i dati di Pando (" + e.message + "). Il programma è acceso?", "Riprova", carica);
@@ -348,7 +349,13 @@ function rigaScadenza(s) {
   if (a) pezzi.push(nomeBreve(a));
   if (p) pezzi.push(p.nome);
   if (s.promessoA) pezzi.push("promessa: " + s.promessoA);
+  var tipo = trovaTipoData(s.ambito, s.tipoData);
+  if (tipo) pezzi.push(tipo.nome);
+  if (s.ora) pezzi.push("ore " + s.ora);
+  if (s.fissa) pezzi.push("data fissa");
   if (s.ricorre) pezzi.push("ogni settimana");
+  var pt = prossimaTappa(s);
+  if (pt) pezzi.push(testoTappa(pt));
   return '<button type="button" class="riga-scadenza" data-id="' + esc(s.id) + '">' +
     '<span class="giorni">' + giorni + "</span>" + iconaAmbito(a) +
     "<span>" + '<span class="titolo-scadenza" style="display:block">' + esc(s.titolo) + "</span>" +
@@ -409,6 +416,7 @@ function disegnaNati() {
 function apriFinestra(html, alSalva) {
   var f = $("finestra");
   var modulo = $("modulo");
+  f.classList.remove("larga");
   modulo.innerHTML = html;
   modulo.onsubmit = function (e) {
     var chi = e.submitter ? e.submitter.value : "salva";
@@ -519,18 +527,30 @@ function moduloScadenza(s, predefiniti) {
     return "<li>dal " + esc(inData(x.da).toLocaleDateString("it-IT")) + " al " + esc(inData(x.a).toLocaleDateString("it-IT")) +
       (x.motivo ? ", " + esc(x.motivo) : "") + "</li>";
   }).join("");
+  // Le tappe si cambiano qui sotto e si salvano solo con «Salva»
+  var tappeDiPartenza = JSON.parse(JSON.stringify(s.tappe || []));
+  var tappe = JSON.parse(JSON.stringify(tappeDiPartenza));
+  var tappeModificate = false;
+
   apriFinestra(
     "<h3>" + (nuova ? "Nuova scadenza" : esc(s.titolo)) + "</h3>" +
     '<label class="campo"><span>Cosa</span><input name="titolo" required value="' + esc(s.titolo) + '"></label>' +
+    '<div class="campo-doppio">' +
     '<label class="campo"><span>Quando</span><input type="date" name="data" required value="' + esc(s.data) + '"></label>' +
+    '<label class="campo"><span>Ora, se serve</span><input type="time" name="ora" value="' + esc(s.ora) + '"></label></div>' +
     (nuova ? "" : '<label class="campo" id="campo-motivo" hidden><span>Perché la sposti</span><input name="motivo" placeholder="una riga, se ti va"></label>') +
     '<label class="campo"><span>Ambito</span><select name="ambito">' + opzioniAmbiti(s.ambito) + "</select></label>" +
+    '<label class="campo" id="campo-tipo"><span>Tipo di data</span><select name="tipoData"></select></label>' +
     '<label class="campo"><span>Progetto collegato</span><select name="progetto"><option value="">nessuno</option>' +
     progetti.map(function (p) {
       return '<option value="' + esc(p.id) + '"' + (p.id === s.progetto ? " selected" : "") + ">" + esc(p.nome) + "</option>";
     }).join("") + "</select></label>" +
     '<label class="campo"><span>A chi l\'ho promesso</span><input name="promesso" value="' + esc(s.promessoA) + '" placeholder="ascoltatori, colleghi..."></label>' +
-    '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="ricorre"' + (s.ricorre ? " checked" : "") + '> si ripete ogni settimana</span></label></div>' +
+    '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="ricorre"' + (s.ricorre ? " checked" : "") + '> si ripete ogni settimana</span></label>' +
+    '<label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="fissa"' + (s.fissa ? " checked" : "") + '> data fissa, decisa da altri</span></label></div>' +
+    '<div class="campo"><span>Tappe prima della scadenza</span><div id="tappe" class="elenco-tappe"></div>' +
+    '<p style="margin:4px 0 0;display:flex;gap:16px"><button type="button" class="link" id="aggiungi-tappa">+ tappa</button>' +
+    '<button type="button" class="link" id="proponi-tappe" hidden>riproponi quelle del tipo</button></p></div>' +
     (storico ? '<p class="didascalia">Spostata in passato:</p><ul class="didascalia" style="margin:4px 0 0;padding-left:18px">' + storico + "</ul>" : "") +
     pulsanti(!nuova, nuova ? "" : '<button type="submit" class="pulsante" value="fatta">Fatta</button>'),
     function (azione) {
@@ -542,11 +562,14 @@ function moduloScadenza(s, predefiniti) {
       if (azione === "fatta") {
         s.fatta = true;
         s.fattaIl = oggiISO();
-        // Una scadenza settimanale fatta prepara da sola la prossima
+        // Una scadenza settimanale fatta prepara da sola la prossima, con le sue tappe
         if (s.ricorre) {
+          var prossima = prossimaRicorrenza(s);
           stato.dati.scadenze.push({
-            id: nuovoId(), titolo: s.titolo, data: prossimaRicorrenza(s), ambito: s.ambito,
-            progetto: s.progetto, promessoA: s.promessoA, ricorre: s.ricorre, spostamenti: []
+            id: nuovoId(), titolo: s.titolo, data: prossima, ora: s.ora || "", ambito: s.ambito,
+            progetto: s.progetto, promessoA: s.promessoA, ricorre: s.ricorre, spostamenti: [],
+            tipoData: s.tipoData || null, fissa: !!s.fissa,
+            tappe: tappeProposte(trovaTipoData(s.ambito, s.tipoData), prossima)
           });
         }
         salva(); disegna(); return true;
@@ -554,10 +577,16 @@ function moduloScadenza(s, predefiniti) {
       var dati = {
         titolo: v("titolo"),
         data: v("data"),
+        ora: v("ora"),
         ambito: v("ambito") || null,
+        tipoData: v("tipoData") || null,
         progetto: v("progetto") || null,
         promessoA: v("promesso"),
-        ricorre: null
+        fissa: $("modulo").elements.fissa.checked,
+        ricorre: null,
+        tappe: tappe.filter(function (t) { return t.titolo.trim() && t.data; })
+          .map(function (t) { return { id: t.id, titolo: t.titolo.trim(), data: t.data, fatta: !!t.fatta }; })
+          .sort(function (x, y) { return x.data < y.data ? -1 : 1; })
       };
       if ($("modulo").elements.ricorre.checked) {
         // Il ritmo settimanale resta quello di partenza anche se una volta la sposti
@@ -576,11 +605,84 @@ function moduloScadenza(s, predefiniti) {
       salva(); disegna(); return true;
     }
   );
-  // Il campo del motivo compare solo se la data cambia
-  if (!nuova) {
-    var campoData = $("modulo").elements.data;
-    campoData.oninput = function () { $("campo-motivo").hidden = campoData.value === s.data; };
+
+  var el = $("modulo").elements;
+
+  function tipoScelto() { return trovaTipoData(el.ambito.value, el.tipoData.value); }
+
+  function aggiornaTipi() {
+    var tipi = tipiDataDi(el.ambito.value);
+    var prima = el.tipoData.value || s.tipoData || "";
+    el.tipoData.innerHTML = '<option value="">nessun tipo</option>' + tipi.map(function (t) {
+      return '<option value="' + esc(t.id) + '"' + (t.id === prima ? " selected" : "") + ">" + esc(t.nome) + "</option>";
+    }).join("");
+    $("campo-tipo").hidden = !tipi.length;
+    aggiornaProponi();
   }
+
+  function aggiornaProponi() {
+    var t = tipoScelto();
+    $("proponi-tappe").hidden = !(t && t.tappe && t.tappe.length && el.data.value);
+  }
+
+  function disegnaTappe() {
+    $("tappe").innerHTML = tappe.length ? tappe.map(function (t, i) {
+      return '<div class="riga-tappa" data-i="' + i + '">' +
+        '<input type="checkbox" data-campo="fatta" aria-label="fatta"' + (t.fatta ? " checked" : "") + ">" +
+        '<input data-campo="titolo" value="' + esc(t.titolo) + '" placeholder="cosa fare" aria-label="cosa fare">' +
+        '<input type="date" data-campo="data" value="' + esc(t.data) + '" aria-label="quando">' +
+        '<button type="button" class="link" data-togli="' + i + '">togli</button></div>';
+    }).join("") : '<p class="didascalia" style="margin:0">Nessuna tappa.</p>';
+    $("tappe").querySelectorAll("[data-campo]").forEach(function (x) {
+      x.oninput = x.onchange = function () {
+        var t = tappe[+x.closest(".riga-tappa").getAttribute("data-i")];
+        var campo = x.getAttribute("data-campo");
+        t[campo] = campo === "fatta" ? x.checked : x.value;
+        tappeModificate = true;
+      };
+    });
+    $("tappe").querySelectorAll("[data-togli]").forEach(function (b) {
+      b.onclick = function () { tappe.splice(+b.getAttribute("data-togli"), 1); tappeModificate = true; disegnaTappe(); };
+    });
+  }
+
+  // Per una scadenza nuova le tappe si propongono da sole, finché non le tocchi.
+  // Se sposti una scadenza, le tappe non ancora fatte la seguono.
+  function dopoCambioData() {
+    if (!el.data.value || tappeModificate) return;
+    if (nuova) tappe = tappeProposte(tipoScelto(), el.data.value);
+    else if (s.data) {
+      var salto = giorniFra(s.data, el.data.value);
+      tappe = tappeDiPartenza.map(function (t) {
+        var x = Object.assign({}, t);
+        if (!x.fatta && x.data) x.data = spostaGiorni(x.data, salto);
+        return x;
+      });
+    }
+    disegnaTappe();
+  }
+
+  el.ambito.onchange = function () { aggiornaTipi(); if (nuova) dopoCambioData(); };
+  el.tipoData.onchange = function () { aggiornaProponi(); if (nuova) dopoCambioData(); };
+  el.data.oninput = function () {
+    if (!nuova) $("campo-motivo").hidden = el.data.value === s.data; // il motivo serve solo se la data cambia
+    aggiornaProponi();
+    dopoCambioData();
+  };
+  $("aggiungi-tappa").onclick = function () {
+    tappe.push({ id: nuovoId(), titolo: "", data: "" });
+    tappeModificate = true;
+    disegnaTappe();
+    var ultimi = $("tappe").querySelectorAll('[data-campo="titolo"]');
+    ultimi[ultimi.length - 1].focus();
+  };
+  $("proponi-tappe").onclick = function () {
+    tappe = tappe.filter(function (t) { return t.fatta; }).concat(tappeProposte(tipoScelto(), el.data.value));
+    tappeModificate = true;
+    disegnaTappe();
+  };
+  aggiornaTipi();
+  disegnaTappe();
 }
 
 function finestraTutteScadenze() {
@@ -698,6 +800,10 @@ function finestraAmbiti() {
 function moduloAmbito(a) {
   var nuovo = !a;
   a = a || { colore: COLORI[0][0] };
+  // I tipi di data si cambiano qui e si salvano solo con «Salva»
+  var tipi = (a.tipiData || []).map(function (t) {
+    return { id: t.id, nome: t.nome, testo: tappeInTesto(t.tappe) };
+  });
   apriFinestra(
     "<h3>" + (nuovo ? "Nuovo ambito" : esc(a.nome)) + "</h3>" +
     '<label class="campo"><span>Nome</span><input name="nome" required value="' + esc(a.nome) + '"></label>' +
@@ -712,12 +818,44 @@ function moduloAmbito(a) {
     }).join("") +
     '<label><input type="radio" name="icona" value=""' + (!a.icona ? " checked" : "") + '><svg class="icona-ambito" aria-hidden="true"></svg>nessuna</label>' +
     "</div></div>" +
+    '<div class="campo"><span>Tipi di data</span>' +
+    '<p class="aiuto" style="margin:0 0 6px">Per riconoscere le scadenze e le date fisse di questo ambito. Per ogni tipo puoi scrivere le tappe che Pando propone prima: una per riga, quanti giorni prima e cosa fare. Per esempio: 3, inserire i voti.</p>' +
+    '<div id="tipi-data"></div>' +
+    '<p style="margin:4px 0 0"><button type="button" class="link" id="aggiungi-tipo">+ tipo di data</button></p></div>' +
     pulsanti(!nuovo),
     function (azione) {
       if (azione === "elimina") { chiediEliminaAmbito(a); return false; }
       if (!v("nome")) return false;
+      leggiTipi();
+      // Controllo dei tipi: un nome per ciascuno, e tappe scritte in modo comprensibile
+      var nuoviTipi = [];
+      for (var i = 0; i < tipi.length; i++) {
+        var t = tipi[i];
+        var letto = leggiTappeDaTesto(t.testo);
+        if (!t.nome.trim() && !t.testo.trim()) continue;
+        if (!t.nome.trim()) { alert("Un tipo di data non ha il nome. Scrivilo, oppure toglilo."); return false; }
+        if (letto.sbagliate.length) {
+          alert("Nel tipo «" + t.nome.trim() + "» non capisco questa riga:\n" + letto.sbagliate[0] + "\n\nScrivila così: 3, cosa fare.");
+          return false;
+        }
+        nuoviTipi.push({ id: t.id || nuovoId(), nome: t.nome.trim(), tappe: letto.tappe });
+      }
+      // Un tipo tolto che è usato da qualche data: si chiede prima, e le date restano
+      var tolti = (a.tipiData || []).filter(function (t) {
+        return !nuoviTipi.some(function (n) { return n.id === t.id; });
+      });
+      var usate = stato.dati.scadenze.filter(function (s) {
+        return s.ambito === a.id && tolti.some(function (t) { return t.id === s.tipoData; });
+      });
+      if (usate.length) {
+        var nomi = tolti.filter(function (t) { return usate.some(function (s) { return s.tipoData === t.id; }); })
+          .map(function (t) { return "«" + t.nome + "»"; }).join(", ");
+        var quante = usate.length === 1 ? "una data" : usate.length + " date";
+        if (!confirm("Togli " + nomi + ", che è usato da " + quante + ". Le date restano, solo senza tipo. Va bene?")) return false;
+        usate.forEach(function (s) { s.tipoData = null; });
+      }
       var scelta = $("modulo").querySelector('input[name="icona"]:checked');
-      var dati = { nome: v("nome"), breve: v("breve"), colore: v("colore"), icona: scelta ? scelta.value : "" };
+      var dati = { nome: v("nome"), breve: v("breve"), colore: v("colore"), icona: scelta ? scelta.value : "", tipiData: nuoviTipi };
       if (nuovo) stato.dati.ambiti.push(Object.assign({ id: nuovoId() }, dati));
       else Object.assign(a, dati);
       salva(); disegna();
@@ -725,6 +863,35 @@ function moduloAmbito(a) {
       return false; // resta aperta sull'elenco degli ambiti
     }
   );
+
+  function leggiTipi() {
+    $("tipi-data").querySelectorAll(".tipo-data").forEach(function (box) {
+      var t = tipi[+box.getAttribute("data-i")];
+      t.nome = box.querySelector(".tipo-nome").value;
+      t.testo = box.querySelector(".tipo-tappe").value;
+    });
+  }
+
+  function disegnaTipi() {
+    $("tipi-data").innerHTML = tipi.length ? tipi.map(function (t, i) {
+      return '<div class="tipo-data" data-i="' + i + '">' +
+        '<div style="display:flex;gap:10px;align-items:center"><input class="tipo-nome" value="' + esc(t.nome) + '" placeholder="nome del tipo" aria-label="nome del tipo">' +
+        '<button type="button" class="link" data-togli="' + i + '">togli</button></div>' +
+        '<textarea class="tipo-tappe" rows="2" aria-label="tappe proposte" placeholder="3, cosa fare tre giorni prima">' + esc(t.testo) + "</textarea></div>";
+    }).join("") : '<p class="didascalia" style="margin:0">Nessun tipo, per ora.</p>';
+    $("tipi-data").querySelectorAll("[data-togli]").forEach(function (b) {
+      b.onclick = function () { leggiTipi(); tipi.splice(+b.getAttribute("data-togli"), 1); disegnaTipi(); };
+    });
+  }
+
+  $("aggiungi-tipo").onclick = function () {
+    leggiTipi();
+    tipi.push({ id: "", nome: "", testo: "" });
+    disegnaTipi();
+    var nomi = $("tipi-data").querySelectorAll(".tipo-nome");
+    nomi[nomi.length - 1].focus();
+  };
+  disegnaTipi();
 }
 
 /* Eliminare un ambito senza perdere in silenzio quello che contiene */
@@ -766,7 +933,7 @@ function chiediEliminaAmbito(a) {
       } else {
         var nuovo = destino === "senza" ? null : destino;
         progetti.forEach(function (p) { p.ambito = nuovo; });
-        scadenze.forEach(function (s) { s.ambito = nuovo; });
+        scadenze.forEach(function (s) { s.ambito = nuovo; s.tipoData = null; });
       }
       stato.dati.ambiti = altri;
       salva(); disegna(); finestraAmbiti();
@@ -1018,6 +1185,345 @@ function moduloSeme(p) {
   );
 }
 
+/* ---------- Tipi di data e tappe intermedie ---------- */
+
+function isoDa(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function spostaGiorni(iso, n) {
+  var d = inData(iso);
+  d.setDate(d.getDate() + n);
+  return isoDa(d);
+}
+
+function giorniFra(da, a) { return Math.round((inData(a) - inData(da)) / 86400000); }
+
+function dataBreve(iso) {
+  var d = inData(iso);
+  return d.getDate() + " " + d.toLocaleDateString("it-IT", { month: "long" });
+}
+
+function tipiDataDi(idAmbito) {
+  var a = trovaAmbito(idAmbito);
+  return (a && a.tipiData) || [];
+}
+
+function trovaTipoData(idAmbito, idTipo) {
+  return tipiDataDi(idAmbito).find(function (t) { return t.id === idTipo; }) || null;
+}
+
+/* Le tappe che Pando propone per una scadenza: quelle del suo tipo, contate all'indietro.
+   Quelle che cadrebbero nel passato non si propongono. */
+function tappeProposte(tipo, dataScadenza) {
+  if (!tipo || !dataScadenza) return [];
+  var oggi = oggiISO();
+  return (tipo.tappe || [])
+    .map(function (t) { return { id: nuovoId(), titolo: t.titolo, data: spostaGiorni(dataScadenza, -(t.giorniPrima || 0)) }; })
+    .filter(function (t) { return t.data >= oggi; })
+    .sort(function (x, y) { return x.data < y.data ? -1 : 1; });
+}
+
+function prossimaTappa(s) {
+  return (s.tappe || [])
+    .filter(function (t) { return !t.fatta && t.data; })
+    .sort(function (x, y) { return x.data < y.data ? -1 : 1; })[0] || null;
+}
+
+function testoTappa(t) {
+  var g = giorniDaOggi(t.data);
+  var quando = g > 1 ? " (tra " + g + " giorni)" : g === 1 ? " (domani)" : g === 0 ? " (oggi)" : "";
+  return "tappa: " + t.titolo + quando;
+}
+
+/* Le tappe scritte in un ambito: una per riga, «quanti giorni prima, cosa fare». */
+function tappeInTesto(tappe) {
+  return (tappe || []).map(function (t) { return t.giorniPrima + ", " + t.titolo; }).join("\n");
+}
+
+function leggiTappeDaTesto(testo) {
+  var tappe = [], sbagliate = [];
+  testo.split("\n").forEach(function (riga) {
+    if (!riga.trim()) return;
+    var m = riga.match(/^\s*(\d{1,3})\s*(?:giorn[oi]\s*(?:prima)?)?\s*[,:;.\-]?\s*(.+?)\s*$/i);
+    if (m) tappe.push({ giorniPrima: parseInt(m[1], 10), titolo: m[2] });
+    else sbagliate.push(riga.trim());
+  });
+  tappe.sort(function (x, y) { return y.giorniPrima - x.giorniPrima; });
+  return { tappe: tappe, sbagliate: sbagliate };
+}
+
+/* Chi aveva già Pando prima dei tipi di data li riceve dai suoi file di partenza, una volta sola. */
+function completaDallaPartenza(d) {
+  var daCompletare = d.ambiti.filter(function (a) { return a.tipiData === undefined; });
+  if (!daCompletare.length) return;
+  fetch("/api/partenza", { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (p) {
+      if (!p || !Array.isArray(p.ambiti) || stato.dati !== d) return;
+      var cambiato = false;
+      daCompletare.forEach(function (a) {
+        var x = p.ambiti.find(function (y) { return y.id === a.id; });
+        a.tipiData = x && Array.isArray(x.tipiData) ? JSON.parse(JSON.stringify(x.tipiData)) : [];
+        cambiato = true;
+      });
+      if (cambiato) { salva(); disegna(); }
+    })
+    .catch(function () {});
+}
+
+/* ---------- Date fisse: a mano o da un file ---------- */
+
+function dataValida(a, m, g) {
+  var d = new Date(a, m - 1, g, 12);
+  if (d.getFullYear() !== a || d.getMonth() !== m - 1 || d.getDate() !== g) return null;
+  return isoDa(d);
+}
+
+/* Capisce una data scritta all'italiana (12/11/2026, 12-11-26, 12.11.2026) o come 2026-11-12.
+   Se dopo la data c'è un'ora (15:30), prende anche quella. */
+function leggiData(testo) {
+  var t = String(testo).trim();
+  var m = t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})(?:[ T,]+(\d{1,2})[:.](\d{2}))?/);
+  if (m) {
+    var anno = parseInt(m[3], 10);
+    if (anno < 100) anno += 2000;
+    var iso = dataValida(anno, parseInt(m[2], 10), parseInt(m[1], 10));
+    return iso ? { data: iso, ora: m[4] ? m[4].padStart(2, "0") + ":" + m[5] : "" } : null;
+  }
+  m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
+  if (m) {
+    var iso2 = dataValida(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10));
+    return iso2 ? { data: iso2, ora: m[4] ? m[4].padStart(2, "0") + ":" + m[5] : "" } : null;
+  }
+  return null;
+}
+
+function duePuntiFuoriVirgolette(riga) {
+  var dentro = false;
+  for (var i = 0; i < riga.length; i++) {
+    if (riga[i] === '"') dentro = !dentro;
+    else if (riga[i] === ":" && !dentro) return i;
+  }
+  return -1;
+}
+
+/* Un file .ics: prende gli eventi, con data, ora e titolo. */
+function leggiICS(testo) {
+  var righe = testo.replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n");
+  var eventi = [], pila = [], ev = null;
+  righe.forEach(function (riga) {
+    if (/^BEGIN:/i.test(riga)) {
+      var c = riga.slice(6).trim().toUpperCase();
+      pila.push(c);
+      if (c === "VEVENT") ev = {};
+      return;
+    }
+    if (/^END:/i.test(riga)) {
+      if (pila.pop() === "VEVENT" && ev) { eventi.push(ev); ev = null; }
+      return;
+    }
+    if (!ev || pila[pila.length - 1] !== "VEVENT") return; // per esempio gli allarmi dentro un evento
+    var i = duePuntiFuoriVirgolette(riga);
+    if (i < 0) return;
+    var nome = riga.slice(0, i).split(";")[0].toUpperCase();
+    var valore = riga.slice(i + 1);
+    if (nome === "SUMMARY") ev.titolo = valore.replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1").trim();
+    else if (nome === "DTSTART") ev.inizio = valore.trim();
+    else if (nome === "RRULE") ev.ripete = true;
+    else if (nome === "STATUS" && /CANCELLED/i.test(valore)) ev.annullato = true;
+  });
+  var voci = [];
+  eventi.forEach(function (e) {
+    if (e.annullato || !e.inizio) return;
+    var m = e.inizio.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{0,2}(Z)?)?/);
+    if (!m) return;
+    var data, ora = "";
+    if (m[4] && m[6]) {
+      // Ora del meridiano zero: si porta all'ora del Mac
+      var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]));
+      data = isoDa(d);
+      ora = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    } else {
+      data = dataValida(+m[1], +m[2], +m[3]);
+      if (m[4] && !(m[4] === "00" && m[5] === "00")) ora = m[4] + ":" + m[5];
+    }
+    if (data) voci.push({ data: data, ora: ora, titolo: e.titolo || "", ripete: !!e.ripete });
+  });
+  return voci;
+}
+
+function dividiCSV(riga, sep) {
+  var celle = [], cella = "", dentro = false;
+  for (var i = 0; i < riga.length; i++) {
+    var c = riga[i];
+    if (dentro) {
+      if (c === '"' && riga[i + 1] === '"') { cella += '"'; i++; }
+      else if (c === '"') dentro = false;
+      else cella += c;
+    } else if (c === '"') dentro = true;
+    else if (c === sep) { celle.push(cella.trim()); cella = ""; }
+    else cella += c;
+  }
+  celle.push(cella.trim());
+  return celle;
+}
+
+/* Una tabella CSV: in ogni riga cerca una data; il primo testo diventa la descrizione.
+   Una cella uguale al nome di un tipo di data dell'ambito diventa il tipo. */
+function leggiCSV(testo, tipi) {
+  var linee = testo.replace(/\r\n?/g, "\n").split("\n").filter(function (l) { return l.trim(); });
+  if (!linee.length) return [];
+  var sep = [";", "\t", ","].map(function (s) { return [s, linee[0].split(s).length]; })
+    .sort(function (x, y) { return y[1] - x[1]; })[0][0];
+  var voci = [];
+  linee.forEach(function (l) {
+    var celle = dividiCSV(l, sep);
+    var trovata = null, ora = "", titolo = "", tipo = "";
+    celle.forEach(function (c) {
+      if (!c) return;
+      if (!trovata) { var d = leggiData(c); if (d) { trovata = d; return; } }
+      var o = c.match(/^(\d{1,2})[:.](\d{2})$/);
+      if (o && !ora) { ora = o[1].padStart(2, "0") + ":" + o[2]; return; }
+      var t = tipi.find(function (x) { return x.nome.toLowerCase() === c.toLowerCase(); });
+      if (t && !tipo) { tipo = t.id; return; }
+      if (!titolo) titolo = c;
+    });
+    if (trovata) voci.push({ data: trovata.data, ora: trovata.ora || ora, titolo: titolo, tipo: tipo });
+  });
+  return voci;
+}
+
+function testoDelFile(file) {
+  return file.arrayBuffer().then(function (buf) {
+    var t;
+    try { t = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+    catch (e) { t = new TextDecoder("windows-1252").decode(buf); } // i CSV di Excel spesso non sono in UTF-8
+    return t.replace(/^﻿/, "");
+  });
+}
+
+function finestraDateFisse() {
+  var ambiti = stato.dati.ambiti;
+  var ambito = stato.filtro.indexOf("ambito:") === 0 ? stato.filtro.slice(7) : (ambiti[0] ? ambiti[0].id : "");
+  function vuota() { return { usa: true, data: "", ora: "", titolo: "", tipo: "", nota: "" }; }
+  var righe = [vuota(), vuota(), vuota(), vuota(), vuota()];
+
+  apriFinestra(
+    "<h3>Date fisse</h3>" +
+    '<p class="aiuto" style="margin-top:0">Le date decise da altri: consigli, scrutini, consegne, appuntamenti. Scrivile qui una volta, oppure prendile da un file. Diventano scadenze, con il segno «data fissa».</p>' +
+    '<label class="campo"><span>Ambito</span><select name="ambito" id="ambito-date">' + opzioniAmbiti(ambito) + "</select></label>" +
+    '<div class="campo"><span>Da un file, se ce l\'hai</span><input type="file" id="file-date" accept=".ics,.csv,.txt,text/calendar,text/csv">' +
+    '<p class="aiuto" style="margin:4px 0 0">Un calendario .ics (da Calendario del Mac: File, Esporta) oppure una tabella salvata come CSV, con una colonna per la data. Il file si legge qui nella pagina e non viene copiato.</p></div>' +
+    '<p id="esito-file" class="esito-file" hidden></p>' +
+    '<div class="tabella-date" id="righe-date"></div>' +
+    '<p style="margin:6px 0 0"><button type="button" class="link" id="altre-righe">+ altre righe</button></p>' +
+    '<div class="pulsanti"><div class="pulsanti-destra">' +
+    '<button type="submit" class="pulsante" value="annulla" formnovalidate>Annulla</button>' +
+    '<button type="submit" class="pulsante principale" value="salva">Aggiungi le date</button></div></div>',
+    function () {
+      var buone = righe.filter(function (r) { return r.usa && r.data && r.titolo.trim(); });
+      var mezze = righe.filter(function (r) { return r.usa && (!r.data !== !r.titolo.trim()); });
+      if (mezze.length) { esito("In qualche riga manca la data o la descrizione. Completala, o togli la spunta."); return false; }
+      if (!buone.length) { esito("Non c'è ancora nessuna data da aggiungere."); return false; }
+      var id = $("ambito-date").value || null;
+      buone.forEach(function (r) {
+        var tipo = trovaTipoData(id, r.tipo);
+        stato.dati.scadenze.push({
+          id: nuovoId(), titolo: r.titolo.trim(), data: r.data, ora: r.ora || "", ambito: id,
+          tipoData: tipo ? tipo.id : null, fissa: true, spostamenti: [], tappe: tappeProposte(tipo, r.data)
+        });
+      });
+      salva(); disegna();
+      return true;
+    }
+  );
+  $("finestra").classList.add("larga");
+
+  function esito(testo) { var e = $("esito-file"); e.textContent = testo; e.hidden = !testo; }
+
+  function giaPresente(r, finoA) {
+    var t = r.titolo.trim().toLowerCase();
+    var inPando = stato.dati.scadenze.some(function (s) { return s.data === r.data && (s.titolo || "").trim().toLowerCase() === t; });
+    var inElenco = righe.slice(0, finoA).some(function (x) { return x.usa && x.data === r.data && x.titolo.trim().toLowerCase() === t; });
+    return inPando || inElenco;
+  }
+
+  function disegnaRighe() {
+    var tipi = tipiDataDi($("ambito-date").value);
+    var opzioni = function (scelto) {
+      return '<option value="">nessun tipo</option>' + tipi.map(function (t) {
+        return '<option value="' + esc(t.id) + '"' + (t.id === scelto ? " selected" : "") + ">" + esc(t.nome) + "</option>";
+      }).join("");
+    };
+    $("righe-date").innerHTML =
+      '<div class="riga-data intestazione-date"><span></span><span>Quando</span><span>Cosa</span><span>Tipo</span></div>' +
+      righe.map(function (r, i) {
+        return '<div class="riga-data" data-i="' + i + '">' +
+          '<input type="checkbox" data-campo="usa" aria-label="aggiungi questa data"' + (r.usa ? " checked" : "") + ">" +
+          '<input type="date" data-campo="data" value="' + esc(r.data) + '" aria-label="quando">' +
+          '<input data-campo="titolo" value="' + esc(r.titolo) + '" placeholder="' + (i === 0 ? "consiglio della 2B..." : "") + '" aria-label="cosa">' +
+          '<select data-campo="tipo" aria-label="tipo">' + opzioni(r.tipo) + "</select>" +
+          (r.nota || r.ora ? '<span class="didascalia nota-data">' + esc([r.ora ? "ore " + r.ora : "", r.nota].filter(Boolean).join(", ")) + "</span>" : "") +
+          "</div>";
+      }).join("");
+    $("righe-date").querySelectorAll("[data-campo]").forEach(function (el) {
+      el.oninput = el.onchange = function () {
+        var r = righe[+el.closest(".riga-data").getAttribute("data-i")];
+        var campo = el.getAttribute("data-campo");
+        r[campo] = campo === "usa" ? el.checked : el.value;
+      };
+    });
+  }
+
+  $("ambito-date").onchange = function () {
+    var tipi = tipiDataDi(this.value);
+    righe.forEach(function (r) { if (!tipi.some(function (t) { return t.id === r.tipo; })) r.tipo = ""; });
+    disegnaRighe();
+  };
+  $("altre-righe").onclick = function () {
+    for (var i = 0; i < 5; i++) righe.push(vuota());
+    disegnaRighe();
+  };
+  $("file-date").onchange = function () {
+    var file = this.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { esito("Il file è troppo grande per un calendario."); return; }
+    testoDelFile(file).then(function (testo) {
+      var tipi = tipiDataDi($("ambito-date").value);
+      var ics = /BEGIN:VCALENDAR/i.test(testo);
+      var voci = ics ? leggiICS(testo) : leggiCSV(testo, tipi);
+      if (!voci.length) { esito("In questo file non trovo date. Se è una tabella, controlla che una colonna abbia date come 12/11/2026."); return; }
+      var oggi = oggiISO();
+      var future = voci.filter(function (x) { return x.data >= oggi; })
+        .sort(function (x, y) { return x.data < y.data ? -1 : 1; });
+      var passate = voci.length - future.length;
+      var troppe = future.length > 300;
+      future = future.slice(0, 300);
+      righe = righe.filter(function (r) { return r.data || r.titolo.trim(); });
+      future.forEach(function (x) {
+        var r = { usa: true, data: x.data, ora: x.ora || "", titolo: x.titolo || "", tipo: x.tipo || "", nota: "" };
+        if (!r.tipo && r.titolo) {
+          // Se il titolo contiene il nome di un tipo, lo propone
+          var t = tipi.find(function (y) { return r.titolo.toLowerCase().indexOf(y.nome.toLowerCase()) > -1; });
+          if (t) r.tipo = t.id;
+        }
+        if (giaPresente(r, righe.length)) { r.usa = false; r.nota = "c'è già"; }
+        else if (x.ripete) r.nota = "si ripete: presa solo la prima data";
+        righe.push(r);
+      });
+      if (!righe.length) righe.push(vuota());
+      var pezzi = [future.length === 1 ? "Trovata 1 data." : "Trovate " + future.length + " date."];
+      if (passate) pezzi.push(passate === 1 ? "Una era già passata e l'ho lasciata fuori." : passate + " erano già passate e le ho lasciate fuori.");
+      if (troppe) pezzi.push("Ne mostro solo le prime 300.");
+      pezzi.push("Togli la spunta a quelle che non ti servono.");
+      esito(pezzi.join(" "));
+      disegnaRighe();
+    }).catch(function () { esito("Non riesco a leggere questo file."); });
+  };
+  disegnaRighe();
+}
+
 /* --- Scadenze settimanali --- */
 
 function prossimaRicorrenza(s) {
@@ -1090,6 +1596,7 @@ $("nuovo-nato").onclick = function () { moduloNato(null); };
 $("cronologia-nati").onclick = finestraCronologia;
 $("apri-cassetto").onclick = finestraIdee;
 $("apri-ambiti").onclick = finestraAmbiti;
+$("apri-date-fisse").onclick = finestraDateFisse;
 $("apri-impostazioni").onclick = finestraImpostazioni;
 window.addEventListener("hashchange", function () { disegna(); window.scrollTo(0, 0); });
 

@@ -177,6 +177,13 @@ def dati_validi(dati):
     for a in dati["ambiti"]:
         if "colore" in a and not COLORE_VALIDO.match(str(a["colore"])):
             return False
+        tipi = a.get("tipiData", [])
+        if not isinstance(tipi, list) or not all(isinstance(x, dict) for x in tipi):
+            return False
+    for s in dati["scadenze"]:
+        tappe = s.get("tappe", [])
+        if not isinstance(tappe, list) or not all(isinstance(x, dict) for x in tappe):
+            return False
     for prog in dati["progetti"]:
         puntatori = prog.get("puntatori") or []
         if not isinstance(puntatori, list):
@@ -254,6 +261,10 @@ class Gestore(BaseHTTPRequestHandler):
                 self.rispondi(200, aggiorna_attivita(dati, solo_nuovi=True))
             except Exception as e:
                 self.rispondi(500, {"errore": "Non riesco a leggere le date: %s" % e})
+            return
+        if percorso == "/api/partenza":
+            # Gli ambiti e i tipi di partenza: la pagina li usa per completare i dati di chi c'era già
+            self.rispondi(200, partenza())
             return
         if percorso == "/api/stato":
             try:
@@ -439,6 +450,14 @@ def sposta(id_scadenza, nuova, motivo):
             if s.get("id") == id_scadenza:
                 s.setdefault("spostamenti", []).append(
                     {"da": s["data"], "a": nuova, "motivo": motivo, "il": date.today().isoformat()})
+                # Le tappe non ancora fatte si spostano insieme alla scadenza
+                salto = date.fromisoformat(nuova) - date.fromisoformat(s["data"])
+                for tappa in s.get("tappe") or []:
+                    if not tappa.get("fatta") and tappa.get("data"):
+                        try:
+                            tappa["data"] = (date.fromisoformat(tappa["data"]) + salto).isoformat()
+                        except ValueError:
+                            pass
                 s["data"] = nuova
     modifica_dati(cambia)
     log("spostata al %s" % nuova)
