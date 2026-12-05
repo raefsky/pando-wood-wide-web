@@ -274,8 +274,9 @@ function elencoFiltri() {
 function disegnaFiltri() {
   var filtri = elencoFiltri();
   if (!filtri.some(function (f) { return f[0] === stato.filtro; })) stato.filtro = "tutto";
-  $("filtri").innerHTML = filtri.map(function (f) {
-    return '<button type="button" class="filtro" data-f="' + esc(f[0]) + '" aria-pressed="' + (f[0] === stato.filtro) + '">' + (f[2] && f[2].icona ? iconaAmbito(f[2]).replace('role="img"', 'aria-hidden="true"') : "") + esc(f[1]) + "</button>";
+  $("filtri").innerHTML = filtri.map(function (f, i) {
+    return (i === 3 ? '<span class="stacco-filtri" aria-hidden="true"></span>' : "") +
+      '<button type="button" class="filtro" data-f="' + esc(f[0]) + '" aria-pressed="' + (f[0] === stato.filtro) + '">' + (f[2] && f[2].icona ? iconaAmbito(f[2]).replace('role="img"', 'aria-hidden="true"') : "") + esc(f[1]) + "</button>";
   }).join("");
   $("filtri").querySelectorAll(".filtro").forEach(function (b) {
     b.onclick = function () { stato.filtro = b.getAttribute("data-f"); disegna(); };

@@ -68,25 +68,31 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Filtri per voglia */
 .filtri {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 14px;
   flex-wrap: wrap;
   margin: 16px 0 26px;
 }
-.etichetta-filtri { font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--inchiostro); }
-.bottoni-filtri { display: flex; gap: 4px 16px; flex-wrap: wrap; }
+.etichetta-filtri { font-family: var(--serif); font-style: italic; font-size: 20px; color: var(--inchiostro-tenue); margin-right: 6px; }
+.bottoni-filtri { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+/* Ogni voce è un cartellino, come le etichette di una collezione */
 .filtro {
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  padding: 2px 1px;
+  background: #faf6ec;
+  border: 1px solid var(--linea);
+  border-radius: 3px;
+  padding: 6px 12px;
   color: var(--inchiostro-tenue);
+  font-size: 15px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .03em;
 }
-.filtro:hover { color: var(--inchiostro); }
-.filtro[aria-pressed="true"] { color: var(--inchiostro); border-bottom-color: var(--accento); }
+.filtro:hover { color: var(--inchiostro); border-color: var(--inchiostro-tenue); }
+.filtro[aria-pressed="true"] { background: var(--inchiostro); color: var(--carta); border-color: var(--inchiostro); }
+.filtro[aria-pressed="true"] .icona-ambito { color: var(--carta) !important; }
+.filtro:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+/* La lineetta fra il tipo di lavoro e gli ambiti */
+.stacco-filtri { width: 1px; height: 26px; background: var(--inchiostro-tenue); margin: 0 8px; }
 
 /* Le zone */
 .zone {
