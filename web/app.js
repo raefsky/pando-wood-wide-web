@@ -181,6 +181,10 @@ function carica() {
       disegna();
       caricaAttivita();
       completaDallaPartenza(d);
+      if (location.hash === "#copia") {
+        history.replaceState(null, "", location.pathname);
+        finestraImpostazioni();
+      }
     })
     .catch(function (e) {
       mostraAvviso("Non riesco a leggere i dati di Pando (" + e.message + "). Il programma è acceso?", "Riprova", carica);
@@ -1412,6 +1416,7 @@ function finestraDateFisse() {
   apriFinestra(
     "<h3>Date fisse</h3>" +
     '<p class="aiuto" style="margin-top:0">Le date decise da altri: consigli, scrutini, consegne, appuntamenti. Scrivile qui una volta, oppure prendile da un file. Diventano scadenze, con il segno «data fissa».</p>' +
+    '<p class="aiuto">Pando non legge da solo i tuoi calendari, per scelta: sei tu a decidere cosa entra e quando.</p>' +
     '<label class="campo"><span>Ambito</span><select name="ambito" id="ambito-date">' + opzioniAmbiti(ambito) + "</select></label>" +
     '<div class="campo"><span>Da un file, se ce l\'hai</span><input type="file" id="file-date" accept=".ics,.csv,.txt,text/calendar,text/csv">' +
     '<p class="aiuto" style="margin:4px 0 0">Un calendario .ics (da Calendario del Mac: File, Esporta) oppure una tabella salvata come CSV, con una colonna per la data. Il file si legge qui nella pagina e non viene copiato.</p></div>' +
@@ -1553,32 +1558,80 @@ function controllaRevisione() {
 /* --- Impostazioni --- */
 
 function finestraImpostazioni() {
-  var imp = Object.assign({ promemoria: true, paginaOgniGiorno: true }, stato.dati.impostazioni || {});
+  var imp = Object.assign({ promemoria: true, paginaOgniGiorno: true, copiaOgni: 30 }, stato.dati.impostazioni || {});
+  var scelteCopia = [[14, "ogni due settimane"], [30, "ogni mese"], [90, "ogni tre mesi"], [0, "mai"]];
   apriFinestra(
     "<h3>Impostazioni</h3>" +
     '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="promemoria"' + (imp.promemoria ? " checked" : "") + "> promemoria delle scadenze</span></label></div>" +
     '<p class="aiuto">Al massimo due cenni per scadenza, di giorno, in una finestrella che sparisce da sola.</p>' +
     '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="pagina"' + (imp.paginaOgniGiorno ? " checked" : "") + "> apri questa pagina la prima volta di ogni giorno</span></label></div>" +
+
+    '<h3 style="font-size:17px;margin-top:18px" id="titolo-copia">Copia di sicurezza</h3>' +
+    '<p class="aiuto" style="margin-top:4px">I dati di Pando restano solo su questo Mac. Ogni tanto esportane una copia: è un file con la data nel nome, che finisce nella cartella Download. Poi caricalo tu dove tieni le tue copie, per esempio su un disco o nel cloud.</p>' +
+    '<p style="display:flex;gap:18px;flex-wrap:wrap;margin:0 0 6px"><a class="link" href="/api/esporta" download id="esporta">Esporta una copia</a>' +
+    '<button type="button" class="link" id="riprendi">Riprendi i dati da una copia</button></p>' +
+    '<input type="file" id="file-copia" accept=".json,application/json" hidden>' +
+    '<p class="didascalia" id="stato-copia" style="margin:0 0 10px"></p>' +
+    '<label class="campo"><span>Ricordamelo</span><select name="copiaOgni">' + scelteCopia.map(function (c) {
+      return '<option value="' + c[0] + '"' + (c[0] === +imp.copiaOgni ? " selected" : "") + ">" + c[1] + "</option>";
+    }).join("") + "</select></label>" +
+
     '<h3 style="font-size:17px;margin-top:18px">Avvio automatico</h3>' +
     '<p class="aiuto" id="stato-avvio" style="margin-top:4px">Controllo...</p>' +
     '<p><button type="button" class="link" id="spegni">Spegni Pando adesso</button></p>' +
     pulsanti(false),
     function () {
-      stato.dati.impostazioni = {
+      stato.dati.impostazioni = Object.assign({}, stato.dati.impostazioni || {}, {
         promemoria: $("modulo").elements.promemoria.checked,
-        paginaOgniGiorno: $("modulo").elements.pagina.checked
-      };
+        paginaOgniGiorno: $("modulo").elements.pagina.checked,
+        copiaOgni: parseInt(v("copiaOgni"), 10) || 0
+      });
       salva(); return true;
     }
   );
-  fetch("/api/stato", { cache: "no-store" })
-    .then(function (r) { return r.json(); })
-    .then(function (j) {
-      $("stato-avvio").textContent = j.avvioAutomatico
-        ? "Attivo: Pando si accende da solo con il Mac. Per toglierlo, doppio clic su «Disattiva avvio automatico» nella cartella di Pando."
-        : "Non attivo. Per attivarlo, doppio clic su «Attiva avvio automatico» nella cartella di Pando.";
-    })
-    .catch(function () {});
+
+  function leggiStato() {
+    fetch("/api/stato", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        $("stato-avvio").textContent = j.avvioAutomatico
+          ? "Attivo: Pando si accende da solo con il Mac. Per toglierlo, doppio clic su «Disattiva avvio automatico» nella cartella di Pando."
+          : "Non attivo. Per attivarlo, doppio clic su «Attiva avvio automatico» nella cartella di Pando.";
+        $("stato-copia").textContent = j.ultimaCopia
+          ? "Ultima copia esportata: " + testoTempoFa(j.ultimaCopia) + "."
+          : "Nessuna copia esportata, per ora.";
+      })
+      .catch(function () {});
+  }
+  leggiStato();
+
+  $("esporta").onclick = function () { setTimeout(leggiStato, 1500); };
+  $("riprendi").onclick = function () { $("file-copia").click(); };
+  $("file-copia").onchange = function () {
+    var file = this.files[0];
+    this.value = "";
+    if (!file) return;
+    testoDelFile(file).then(function (testo) {
+      var copia;
+      try { copia = JSON.parse(testo); } catch (e) { alert("Questo file non sembra una copia di Pando."); return; }
+      if (!copia || !Array.isArray(copia.progetti) || !Array.isArray(copia.scadenze)) {
+        alert("Questo file non sembra una copia di Pando."); return;
+      }
+      var conta = function (n, uno, tanti) { return n === 1 ? "1 " + uno : n + " " + tanti; };
+      var quanti = conta(copia.progetti.length, "progetto", "progetti") + ", " + conta(copia.scadenze.length, "scadenza", "scadenze");
+      if (!confirm("Riprendo i dati dalla copia «" + file.name + "» (" + quanti + ")?\n\n" +
+        "Quelli di adesso non si perdono: li metto da parte in un file nella cartella «dati» di Pando.")) return;
+      fetch("/api/ripristina", { method: "POST", headers: { "Content-Type": "application/json" }, body: testo })
+        .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
+        .then(function (x) {
+          if (!x.r.ok) { alert(x.j.errore || "Non sono riuscito a riprendere i dati."); return; }
+          chiudiFinestra();
+          carica();
+          mostraAvviso("Ho ripreso i dati dalla copia. Quelli di prima sono nella cartella «dati», nel file " + x.j.daParte + ".");
+        })
+        .catch(function () { alert("Il programma di Pando sembra spento."); });
+    });
+  };
   $("spegni").onclick = function () {
     if (!confirm("Spengo Pando? I promemoria si fermano finché non lo riaccendi o riaccendi il Mac.")) return;
     fetch("/api/spegni", { method: "POST" }).then(function () {

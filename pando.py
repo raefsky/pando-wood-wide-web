@@ -148,7 +148,8 @@ def modifica_dati(funzione):
 
 
 def impostazioni(dati):
-    imp = {"promemoria": True, "paginaOgniGiorno": True}
+    # copiaOgni: ogni quanti giorni ricordare la copia di sicurezza (0 = mai)
+    imp = {"promemoria": True, "paginaOgniGiorno": True, "copiaOgni": 30}
     imp.update(dati.get("impostazioni") or {})
     return imp
 
@@ -262,6 +263,9 @@ class Gestore(BaseHTTPRequestHandler):
             except Exception as e:
                 self.rispondi(500, {"errore": "Non riesco a leggere le date: %s" % e})
             return
+        if percorso == "/api/esporta":
+            self.esporta()
+            return
         if percorso == "/api/partenza":
             # Gli ambiti e i tipi di partenza: la pagina li usa per completare i dati di chi c'era già
             self.rispondi(200, partenza())
@@ -272,7 +276,8 @@ class Gestore(BaseHTTPRequestHandler):
                     rev = leggi_dati().get("rev")
             except Exception:
                 rev = None
-            self.rispondi(200, {"rev": rev, "avvioAutomatico": FILE_AVVIO.exists()})
+            self.rispondi(200, {"rev": rev, "avvioAutomatico": FILE_AVVIO.exists(),
+                                "ultimaCopia": leggi_stato_locale().get("ultimaEsportazione")})
             return
         if percorso == "/api/dati":
             try:
@@ -303,7 +308,62 @@ class Gestore(BaseHTTPRequestHandler):
             # Uscita "pulita": l'avvio automatico non lo riaccende fino al prossimo login
             threading.Timer(0.3, lambda: os._exit(0)).start()
             return
+        if self.path == "/api/ripristina":
+            self.ripristina()
+            return
         self.apri_nel_finder()
+
+    def esporta(self):
+        """La copia di sicurezza: il file dei dati così com'è, con la data nel nome.
+        Il browser la mette nei Download; da lì la carichi tu dove tieni le copie."""
+        with blocco:
+            try:
+                leggi_dati()  # se il file non c'è ancora, lo crea
+                contenuto = FILE_DATI.read_bytes()
+            except Exception as e:
+                self.rispondi(500, {"errore": "Non riesco a leggere i dati: %s" % e})
+                return
+        nome = "pando-copia-%s.json" % date.today().isoformat()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Disposition", 'attachment; filename="%s"' % nome)
+        self.send_header("Content-Length", str(len(contenuto)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(contenuto)
+        cambia_stato_locale(ultimaEsportazione=date.today().isoformat())
+        log("copia di sicurezza esportata")
+
+    def ripristina(self):
+        """Riprende i dati da una copia. I dati di adesso non si perdono: restano in un file a parte."""
+        if not self.origine_ammessa():
+            self.rispondi(403, {"errore": "Origine non ammessa"})
+            return
+        lunghezza = int(self.headers.get("Content-Length") or 0)
+        if lunghezza <= 0 or lunghezza > MAX_DIMENSIONE:
+            self.rispondi(400, {"errore": "Il file è vuoto o troppo grande"})
+            return
+        try:
+            copia = json.loads(self.rfile.read(lunghezza).decode("utf-8"))
+        except Exception:
+            self.rispondi(400, {"errore": "Il file non si legge: non sembra una copia di Pando"})
+            return
+        if not dati_validi(copia):
+            self.rispondi(400, {"errore": "Il file non sembra una copia di Pando"})
+            return
+        with blocco:
+            try:
+                attuali = leggi_dati()
+                da_parte = FILE_DATI.with_name("prima-del-ripristino-%s.json" % datetime.now().strftime("%Y-%m-%d-%H%M%S"))
+                shutil.copy2(FILE_DATI, da_parte)
+                copia["rev"] = int(attuali.get("rev") or 0) + 1
+                scrivi_dati(copia)
+            except Exception as e:
+                self.rispondi(500, {"errore": "Ripristino non riuscito: %s" % e})
+                return
+        log("dati ripresi da una copia; quelli di prima sono in %s" % da_parte.name)
+        self.rispondi(200, {"ok": True, "rev": copia["rev"], "daParte": da_parte.name})
 
     def apri_nel_finder(self):
         """Mostra nel Finder un percorso. Solo se è un puntatore di un progetto."""
@@ -394,15 +454,23 @@ def leggi_stato_locale():
         return {}
 
 
+blocco_stato_locale = threading.Lock()
+
+
+def cambia_stato_locale(**valori):
+    with blocco_stato_locale:
+        stato = leggi_stato_locale()
+        stato.update(valori)
+        try:
+            FILE_STATO_LOCALE.parent.mkdir(parents=True, exist_ok=True)
+            with open(FILE_STATO_LOCALE, "w", encoding="utf-8") as f:
+                json.dump(stato, f)
+        except OSError as e:
+            log("non riesco a scrivere lo stato locale: %s" % e)
+
+
 def ricorda_apertura():
-    stato = leggi_stato_locale()
-    stato["ultimaApertura"] = date.today().isoformat()
-    try:
-        FILE_STATO_LOCALE.parent.mkdir(parents=True, exist_ok=True)
-        with open(FILE_STATO_LOCALE, "w", encoding="utf-8") as f:
-            json.dump(stato, f)
-    except OSError as e:
-        log("non riesco a scrivere lo stato locale: %s" % e)
+    cambia_stato_locale(ultimaApertura=date.today().isoformat())
 
 
 def apertura_quotidiana(dati):
@@ -481,6 +549,43 @@ def aggiorna_attivita(dati, solo_nuovi=False):
         return dict(memoria_attivita)
 
 
+# ---------- Il promemoria della copia di sicurezza ----------
+
+GIORNI_TRA_AVVISI_COPIA = 7  # se rispondi «Più tardi», se ne riparla tra una settimana
+
+
+def controlla_copia(dati):
+    """Raro: solo se è passato il tempo scelto dall'ultima copia, e mai più di una volta a settimana."""
+    ogni = impostazioni(dati).get("copiaOgni") or 0
+    if not ogni or not promemoria.ora_tranquilla():
+        return
+    if not (dati.get("progetti") or dati.get("scadenze") or dati.get("idee") or dati.get("nati")):
+        return  # niente da mettere al sicuro
+    oggi = date.today()
+    stato = leggi_stato_locale()
+    riferimento = stato.get("ultimaEsportazione") or stato.get("inizioCopie")
+    if not riferimento:
+        cambia_stato_locale(inizioCopie=oggi.isoformat())  # si comincia a contare da oggi
+        return
+    try:
+        if (oggi - date.fromisoformat(riferimento)).days < ogni:
+            return
+        avviso = stato.get("ultimoAvvisoCopia")
+        if avviso and (oggi - date.fromisoformat(avviso)).days < GIORNI_TRA_AVVISI_COPIA:
+            return
+    except ValueError:
+        pass
+    cambia_stato_locale(ultimoAvvisoCopia=oggi.isoformat())
+    log("ricordata la copia di sicurezza")
+    scelta = promemoria.finestra(
+        "Ogni tanto conviene mettere al sicuro i dati di Pando.\n\n"
+        "In Impostazioni, «Esporta una copia» crea un file con la data. "
+        "Poi lo carichi dove tieni le tue copie.",
+        ["Più tardi", "Apri Pando"], "Apri Pando")
+    if scelta == "Apri Pando":
+        webbrowser.open("http://%s:%d/#copia" % (INDIRIZZO, PORTA))
+
+
 def ciclo(apri):
     """Gira in sottofondo: ogni cinque minuti guarda se c'è qualcosa da fare."""
     while True:
@@ -491,6 +596,7 @@ def ciclo(apri):
                 apertura_quotidiana(dati)
             aggiorna_attivita(dati)
             controlla_promemoria(dati)
+            controlla_copia(dati)
         except Exception as e:
             log("errore nel controllo: %s" % e)
         time.sleep(OGNI_QUANTO)
