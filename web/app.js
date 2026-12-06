@@ -193,12 +193,69 @@ function mostraAvviso(testo, bottone, azione, tipo, secondi) {
 function nascondiAvviso() { clearTimeout(tempoAvviso); $("avviso").hidden = true; }
 function nascondiErrori() { if ($("avviso").getAttribute("data-tipo") === "errore") nascondiAvviso(); }
 
-function carica() {
-  fetch("/api/dati", { cache: "no-store" })
+/* ---------- Dove stanno i dati ----------
+   Pando funziona in due modi. Sul Mac, con il suo programma dietro: i dati stanno in un file.
+   Da solo, come pagina web: i dati stanno nella memoria del browser, solo su questo computer.
+   La pagina è la stessa; cambia solo dove legge e dove salva. */
+var sulMac = false;
+var CHIAVE_DATI = "pando-dati";
+var CHIAVE_PRIMA = "pando-dati-prima"; // il salvataggio precedente, per sicurezza
+
+/* All'avvio chiede al programma del Mac se c'è. Se non risponde, Pando lavora nel browser. */
+function scopriModo() {
+  return fetch("/api/stato", { cache: "no-store" })
     .then(function (r) {
+      var tipo = r.headers.get("Content-Type") || "";
+      return r.ok && tipo.indexOf("application/json") === 0 ? r.json() : null;
+    })
+    .then(function (j) { sulMac = !!(j && "avvioAutomatico" in j); })
+    .catch(function () { sulMac = false; })
+    .then(function () { document.documentElement.classList.toggle("nel-browser", !sulMac); });
+}
+
+function prendiDati() {
+  if (sulMac) {
+    return fetch("/api/dati", { cache: "no-store" }).then(function (r) {
       if (!r.ok) return r.json().then(function (e) { throw new Error(e.errore || r.status); });
       return r.json();
-    })
+    });
+  }
+  return new Promise(function (ok) {
+    var testo = localStorage.getItem(CHIAVE_DATI);
+    if (testo === null) { ok(null); return; }
+    try { ok(JSON.parse(testo)); return; } catch (e) { /* si prova la copia di prima */ }
+    var prima = localStorage.getItem(CHIAVE_PRIMA);
+    var d;
+    try { d = JSON.parse(prima); } catch (e) { d = null; }
+    // Se anche la copia è rovinata non si riparte da zero: i dati vecchi restano lì, intatti
+    if (!d) throw new Error("i dati salvati nel browser sono rovinati");
+    ok(d);
+  }).then(function (d) {
+    if (d) return d;
+    // La prima volta: gli ambiti di partenza
+    return fetch("partenza-esempio.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .catch(function () { return {}; })
+      .then(function (p) {
+        var nuovi = { versione: 1, rev: 0, ambiti: Array.isArray(p.ambiti) ? p.ambiti : [],
+          progetti: [], scadenze: [], nati: [], idee: [] };
+        if (Array.isArray(p.tipi)) nuovi.tipi = p.tipi;
+        localStorage.setItem(CHIAVE_DATI, JSON.stringify(nuovi));
+        return nuovi;
+      });
+  });
+}
+
+/* Il numero di revisione dei dati salvati nel browser (null se non si legge) */
+function revNelBrowser() {
+  try {
+    var testo = localStorage.getItem(CHIAVE_DATI);
+    return testo === null ? null : JSON.parse(testo).rev;
+  } catch (e) { return null; }
+}
+
+function carica() {
+  prendiDati()
     .then(function (d) {
       stato.dati = d;
       stato.bloccato = false;
@@ -218,8 +275,7 @@ function carica() {
       applicaTestoGrande();
       applicaTavolozza();
       disegna();
-      caricaAttivita();
-      completaDallaPartenza(d);
+      if (sulMac) { caricaAttivita(); completaDallaPartenza(d); }
       if (ricolorati.length) salva();
       if (location.hash === "#copia") {
         history.replaceState(null, "", location.pathname);
@@ -227,13 +283,16 @@ function carica() {
       }
     })
     .catch(function (e) {
-      mostraAvviso("Non riesco a leggere i dati di Pando (" + e.message + "). Il programma è acceso?", "Riprova", carica);
+      mostraAvviso(sulMac
+        ? "Non riesco a leggere i dati di Pando (" + e.message + "). Il programma è acceso?"
+        : "Non riesco a leggere i dati di Pando in questo browser (" + e.message + ").", "Riprova", carica);
     });
 }
 
 /* Salva tutto il file. Se un salvataggio è già in corso, si mette in coda. */
 function salva() {
   if (stato.bloccato) return;
+  if (!sulMac) { salvaNelBrowser(); return; }
   if (stato.inSalvataggio) { stato.daSalvare = true; return; }
   stato.inSalvataggio = true;
   stato.daSalvare = false;
@@ -265,9 +324,34 @@ function salva() {
     });
 }
 
+/* Nel browser il salvataggio è immediato. Prima si guarda che un'altra finestra
+   non abbia cambiato i dati nel frattempo; poi si tiene da parte il salvataggio di prima. */
+function salvaNelBrowser() {
+  var d = stato.dati;
+  try {
+    var attuale = localStorage.getItem(CHIAVE_DATI);
+    var revAttuale = revNelBrowser(); // null se i dati salvati sono rovinati: allora si riscrivono
+    if (attuale !== null && revAttuale !== null && revAttuale !== d.rev) {
+      stato.bloccato = true;
+      mostraAvviso("Nel frattempo i dati sono cambiati in un'altra finestra. Ricarico per non sovrascriverli: l'ultima modifica fatta qui va rifatta.", "Ricarica", carica);
+      return;
+    }
+    var rev = (parseInt(d.rev, 10) || 0) + 1;
+    var testo = JSON.stringify(Object.assign({}, d, { rev: rev }));
+    if (revAttuale !== null) localStorage.setItem(CHIAVE_PRIMA, attuale);
+    localStorage.setItem(CHIAVE_DATI, testo);
+    if (localStorage.getItem(CHIAVE_DATI) !== testo) throw new Error("il browser non ha tenuto i dati");
+    d.rev = rev;
+    nascondiErrori();
+  } catch (e) {
+    mostraAvviso("Non sono riuscito a salvare nel browser (" + e.message + "). Le modifiche sono ancora qui nella pagina.", "Riprova", salva);
+  }
+}
+
 /* Chiede al programma le date di modifica delle cartelle dei progetti.
    Se sono cambiate ridisegna, ma non mentre stai scrivendo. */
 function caricaAttivita() {
+  if (!sulMac) return; // nel browser Pando non guarda le cartelle
   fetch("/api/attivita", { cache: "no-store" })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (j) {
@@ -1570,12 +1654,14 @@ function rigaPuntatore(x) {
     azioni = '<a class="link" href="' + esc(x.indirizzo) + '" target="_blank" rel="noopener noreferrer">apri</a>';
   } else if (x.tipo === "link") {
     azioni = ""; // un link che non inizia con http non si apre
+  } else if (!sulMac) {
+    azioni = ""; // dal browser non si apre il Finder
   } else {
     azioni = '<button type="button" class="link" data-azione="finder" data-id="' + esc(x.id) + '">mostra nel Finder</button>';
   }
   return '<li data-puntatore="' + esc(x.id) + '">' +
     '<div><span class="puntatore-nome">' + esc(nome) + "</span>" +
-    '<span class="didascalia puntatore-dove">' + (x.tipo === "link" ? "link, " : "sul Mac, ") + esc(x.indirizzo) + "</span>" +
+    '<span class="didascalia puntatore-dove">' + (x.tipo === "link" ? "link, " : sulMac ? "sul Mac, " : "sul computer, ") + esc(x.indirizzo) + "</span>" +
     '<span class="didascalia puntatore-stato"></span></div>' +
     '<div class="puntatore-azioni">' + azioni +
     '<button type="button" class="link" data-azione="modifica" data-id="' + esc(x.id) + '">modifica</button></div></li>';
@@ -1583,6 +1669,7 @@ function rigaPuntatore(x) {
 
 /* Per i percorsi del Mac chiede al programma se esistono (solo la data, mai il contenuto) */
 function controllaPuntatori(puntatori) {
+  if (!sulMac) return;
   puntatori.filter(function (x) { return x.tipo === "mac"; }).forEach(function (x) {
     fetch("/api/percorso?p=" + encodeURIComponent(x.indirizzo))
       .then(function (r) { return r.json(); })
@@ -2061,6 +2148,11 @@ function controllaRevisione() {
   if ($("finestra").open) return;
   var attivo = document.activeElement;
   if (attivo && (attivo.tagName === "INPUT" || attivo.tagName === "TEXTAREA")) return; // non disturbo chi scrive
+  if (!sulMac) {
+    var rev = revNelBrowser();
+    if (rev !== null && rev !== stato.dati.rev) carica();
+    return;
+  }
   fetch("/api/stato", { cache: "no-store" })
     .then(function (r) { return r.json(); })
     .then(function (j) { if (j.rev != null && j.rev !== stato.dati.rev) carica(); })
@@ -2096,11 +2188,9 @@ function applicaTestoGrande() {
   try { localStorage.setItem("pando-testo-grande", si ? "1" : "0"); } catch (e) { /* va bene lo stesso */ }
 }
 
-function finestraImpostazioni() {
-  var imp = Object.assign({ promemoria: true, paginaOgniGiorno: true, copiaOgni: 30 }, stato.dati.impostazioni || {});
-  var scelteCopia = [[14, "ogni due settimane"], [30, "ogni mese"], [90, "ogni tre mesi"], [0, "mai"]];
-  apriFinestra(
-    "<h3>Impostazioni</h3>" +
+/* Le parti delle Impostazioni che servono solo con il programma del Mac */
+function partiDelMac(imp, scelteCopia) {
+  return (
     '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="promemoria"' + (imp.promemoria ? " checked" : "") + "> promemoria delle scadenze</span></label></div>" +
     '<p class="aiuto">Al massimo due cenni per scadenza, di giorno, in una finestrella che sparisce da sola.</p>' +
     '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="pagina"' + (imp.paginaOgniGiorno ? " checked" : "") + "> apri questa pagina la prima volta di ogni giorno</span></label></div>" +
@@ -2113,9 +2203,27 @@ function finestraImpostazioni() {
     '<p class="didascalia" id="stato-copia" style="margin:0 0 10px"></p>' +
     '<label class="campo"><span>Ricordamelo</span><select name="copiaOgni">' + scelteCopia.map(function (c) {
       return '<option value="' + c[0] + '"' + (c[0] === +imp.copiaOgni ? " selected" : "") + ">" + c[1] + "</option>";
-    }).join("") + "</select></label>" +
+    }).join("") + "</select></label>"
+  );
+}
+function sezioneMac() {
+  return (
+    '<h3 style="font-size:17px;margin-top:18px">Pando sul Mac</h3>' +
+    '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="avvio-mac" disabled> accendi Pando quando accendi il Mac</span></label></div>' +
+    '<p class="aiuto" id="stato-avvio" style="margin:0 0 8px"></p>' +
+    '<p style="display:flex;gap:18px;flex-wrap:wrap;margin:0"><button type="button" class="link" id="spegni">Spegni Pando adesso</button>' +
+    '<button type="button" class="link" id="togli-pando">Togli Pando dal Mac</button></p>'
+  );
+}
 
+function finestraImpostazioni() {
+  var imp = Object.assign({ promemoria: true, paginaOgniGiorno: true, copiaOgni: 30 }, stato.dati.impostazioni || {});
+  var scelteCopia = [[14, "ogni due settimane"], [30, "ogni mese"], [90, "ogni tre mesi"], [0, "mai"]];
+  apriFinestra(
+    "<h3>Impostazioni</h3>" +
+    (sulMac ? partiDelMac(imp, scelteCopia) : "") +
     '<h3 style="font-size:17px;margin-top:18px">Lettura</h3>' +
+
     '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="testoGrande"' + (imp.testoGrande ? " checked" : "") + "> testo grande</span></label></div>" +
     '<p class="aiuto" style="margin:0 0 8px">Tutta la pagina un po\' più grande, per leggere con comodo.</p>' +
     '<p style="margin:12px 0 4px">Colori</p><div class="tavolozze">' + TAVOLOZZE.map(function (t) {
@@ -2126,20 +2234,18 @@ function finestraImpostazioni() {
     '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="semeDelGiorno"' + (imp.semeDelGiorno === false ? "" : " checked") + "> seme del giorno</span></label></div>" +
     '<p class="aiuto" style="margin:0 0 8px">Sotto la data, una frase che osserva i tuoi giorni. Mai numeri, mai consigli.</p>' +
 
-    '<h3 style="font-size:17px;margin-top:18px">Pando sul Mac</h3>' +
-    '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="avvio-mac" disabled> accendi Pando quando accendi il Mac</span></label></div>' +
-    '<p class="aiuto" id="stato-avvio" style="margin:0 0 8px"></p>' +
-    '<p style="display:flex;gap:18px;flex-wrap:wrap;margin:0"><button type="button" class="link" id="spegni">Spegni Pando adesso</button>' +
-    '<button type="button" class="link" id="togli-pando">Togli Pando dal Mac</button></p>' +
+    (sulMac ? sezioneMac() : "") +
     pulsanti(false),
     function () {
       stato.dati.impostazioni = Object.assign({}, stato.dati.impostazioni || {}, {
-        promemoria: $("modulo").elements.promemoria.checked,
-        paginaOgniGiorno: $("modulo").elements.pagina.checked,
-        copiaOgni: parseInt(v("copiaOgni"), 10) || 0,
         testoGrande: $("modulo").elements.testoGrande.checked,
         semeDelGiorno: $("modulo").elements.semeDelGiorno.checked,
         tavolozza: $("modulo").elements.tavolozza.value || "carta"
+      });
+      if (sulMac) Object.assign(stato.dati.impostazioni, {
+        promemoria: $("modulo").elements.promemoria.checked,
+        paginaOgniGiorno: $("modulo").elements.pagina.checked,
+        copiaOgni: parseInt(v("copiaOgni"), 10) || 0
       });
       applicaTavolozza();
       applicaTestoGrande();
@@ -2153,6 +2259,7 @@ function finestraImpostazioni() {
     r.onchange = function () { applicaTavolozza(r.value); };
   });
   $("finestra").addEventListener("close", function () { applicaTavolozza(); }, { once: true });
+  if (!sulMac) return; // il resto parla con il programma del Mac
 
   function leggiStato() {
     fetch("/api/stato", { cache: "no-store" })
@@ -2288,5 +2395,8 @@ document.addEventListener("visibilitychange", function () { if (!document.hidden
 setInterval(controllaRevisione, 20000);
 setInterval(caricaAttivita, 20000);
 
+// Se un'altra finestra salva nel browser, questa se ne accorge subito
+window.addEventListener("storage", function (e) { if (!sulMac && e.key === CHIAVE_DATI) controllaRevisione(); });
+
 stato.focus = leggiFocus() || "tutto";
-carica();
+scopriModo().then(carica);
