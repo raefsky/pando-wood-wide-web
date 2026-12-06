@@ -49,7 +49,7 @@ FILE_DATI = Path(os.environ.get("PANDO_DATI", CARTELLA_DATI / "pando.json"))
 
 # Gli ambiti e i tipi della prima volta: quelli personali, se ci sono, o l'esempio
 FILE_PARTENZA_PERSONALE = CARTELLA_DATI / "partenza.json"
-FILE_PARTENZA_ESEMPIO = CARTELLA_APP / "partenza-esempio.json"
+FILE_PARTENZA_ESEMPIO = CARTELLA_WEB / "partenza-esempio.json"
 
 # Cose che servono solo al programma (per esempio l'ultima volta che ha aperto la pagina)
 FILE_STATO_LOCALE = FILE_DATI.with_name("stato-locale.json")
@@ -66,6 +66,7 @@ TIPI_FILE = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
     ".svg": "image/svg+xml",
     ".png": "image/png",
     ".ico": "image/x-icon",
@@ -828,7 +829,7 @@ def testo_applescript(t):
     return '"' + t.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-FILE_DA_METTERE = ["pando.py", "promemoria.py", "attivita.py", "partenza-esempio.json",
+FILE_DA_METTERE = ["pando.py", "promemoria.py", "attivita.py", "web/partenza-esempio.json",
                    "web/index.html", "web/app.js", "web/stile.css", "web/tavola.js",
                    "web/prima.js", "web/sottofondo.js"]
 
