@@ -53,7 +53,7 @@ var ETICHETTE_GENERICHE = ["idea", "primi passi", "costruzione", "rifinitura", "
 
 var stato = {
   dati: null,
-  filtro: "tutto",
+  focus: "tutto", // la scrivania: "tutto", "ambito:id", "progetto:id", "creare", "sistemare"
   mostraFrutti: false,
   inSalvataggio: false,
   daSalvare: false,
@@ -281,13 +281,24 @@ function disegna() {
   var p = m ? trovaProgetto(decodeURIComponent(m[1])) : null;
   $("vista-casa").hidden = !!p;
   $("vista-progetto").hidden = !p;
+  var ricordato = leggiFocus();
+  if (ricordato !== null) stato.focus = ricordato; // a mezzanotte la scrivania torna a tutto
+  focusValido();
   disegnaBosco();
-  if (p) { disegnaSchedaProgetto(p); return; }
+  disegnaFascia();
+  if (p) {
+    $("fascia-focus").hidden = true;
+    $("tavola").querySelectorAll(".sbiadito").forEach(function (g) { g.classList.remove("sbiadito"); });
+    disegnaSchedaProgetto(p);
+    return;
+  }
+  sfumaBosco();
   disegnaLegenda();
   disegnaOggi();
   disegnaProgetti();
   disegnaScadenze();
   disegnaNati();
+  disegnaSemi();
 }
 
 /* Il bosco in testa alla pagina: un albero per progetto, in ordine di nascita.
@@ -320,9 +331,8 @@ function disegnaBosco() {
 function disegnaLegenda() {
   var voci = stato.dati.ambiti.map(function (a) { return ["ambito:" + a.id, nomeBreve(a), a.colore]; });
   var tipi = [["creare", "creare"], ["sistemare", "sistemare"]];
-  if (!voci.concat(tipi).some(function (f) { return f[0] === stato.filtro; })) stato.filtro = "tutto";
   var bottone = function (f) {
-    return '<button type="button" class="voce-legenda' + (f[2] ? "" : " tipo-lavoro") + '" data-f="' + esc(f[0]) + '" aria-pressed="' + (f[0] === stato.filtro) + '"' +
+    return '<button type="button" class="voce-legenda' + (f[2] ? "" : " tipo-lavoro") + '" data-f="' + esc(f[0]) + '" aria-pressed="' + (f[0] === stato.focus) + '"' +
       (f[2] ? ' style="--colore:' + esc(f[2]) + '"><span class="pallino" aria-hidden="true"></span>' : ">") + esc(f[1]) + "</button>";
   };
   $("legenda").innerHTML = (voci.length ? '<span class="fig" aria-hidden="true">Fig.</span>' + voci.map(bottone).join("") +
@@ -330,8 +340,7 @@ function disegnaLegenda() {
   $("legenda").querySelectorAll(".voce-legenda").forEach(function (b) {
     b.onclick = function () {
       var f = b.getAttribute("data-f");
-      stato.filtro = stato.filtro === f ? "tutto" : f;
-      disegna();
+      scegliFocus(stato.focus === f ? "tutto" : f);
     };
   });
 }
@@ -404,12 +413,13 @@ function disegnaOggi() {
   var box = $("posti");
   var html = posti.map(function (x, i) {
     var d = descriviPosto(x);
-    return '<article class="posto"' + (d.colore ? ' style="--colore:' + esc(d.colore) + '"' : "") + ">" +
+    var attivo = inFocus() && focusDelPosto(x) === stato.focus;
+    return '<article class="posto' + (attivo ? " attivo" : "") + '"' + (d.colore ? ' style="--colore:' + esc(d.colore) + '"' : "") + ">" +
       '<button type="button" class="togli-posto" data-togli="' + i + '" aria-label="Libera il posto di «' + esc(d.titolo) + '»" title="Libera questo posto">×</button>' +
       d.icona + "<h3>" + esc(d.titolo) + "</h3>" +
       '<p class="sotto-posto">' + esc(d.sotto) + "</p>" +
       (d.riga ? '<p class="riga-posto">' + esc(d.riga) + "</p>" : "") +
-      '<button type="button" class="link entra" data-entra="' + i + '">entra →</button></article>';
+      (attivo ? '<span class="entra ci-sei">ci sei</span>' : '<button type="button" class="link entra" data-entra="' + i + '">entra →</button>') + "</article>";
   }).join("");
   if (posti.length < POSTI_OGGI) {
     html += '<button type="button" class="posto posto-libero" id="scegli-posto"><span>+ scegli</span><small>' +
@@ -429,14 +439,17 @@ function disegnaOggi() {
   if ($("scegli-posto")) $("scegli-posto").onclick = function () { apriScelta(posti); };
 }
 
-/* «entra»: per ora porta al progetto, all'ambito in vista o alla scadenza */
-function entraNelPosto(x) {
-  if (x.tipo === "progetto") { apriProgetto(x.id); return; }
-  if (x.tipo === "scadenza") { moduloScadenza(stato.dati.scadenze.find(function (y) { return y.id === x.id; })); return; }
-  stato.filtro = "ambito:" + x.id;
-  disegna();
-  $("t-progetti").scrollIntoView({ behavior: "smooth", block: "start" });
+/* «entra»: la Home diventa la scrivania di quel posto.
+   Per una scadenza, la scrivania è il suo progetto, o il suo ambito. */
+function focusDelPosto(x) {
+  if (x.tipo === "scadenza") {
+    var sc = stato.dati.scadenze.find(function (y) { return y.id === x.id; });
+    if (sc && sc.progetto && trovaProgetto(sc.progetto)) return "progetto:" + sc.progetto;
+    return sc && sc.ambito ? "ambito:" + sc.ambito : "tutto";
+  }
+  return x.tipo + ":" + x.id;
 }
+function entraNelPosto(x) { scegliFocus(focusDelPosto(x)); }
 
 function apriScelta(posti) {
   var box = $("scelta-posto");
@@ -474,11 +487,112 @@ function apriScelta(posti) {
   if (primo) primo.focus();
 }
 
-function passaIlFiltro(p) {
-  var f = stato.filtro;
+/* ---------- Focus: la scrivania temporanea dedicata a un solo tema ---------- */
+
+/* Il focus vale solo per oggi: lo stesso giorno, riaprendo Pando, si ritrova la scrivania. */
+function leggiFocus() {
+  try {
+    var f = JSON.parse(localStorage.getItem("pando-focus") || "null");
+    return f && f.data === oggiISO() && typeof f.focus === "string" ? f.focus : "tutto";
+  } catch (e) { return null; } // senza memoria nel browser, vale quello della pagina
+}
+function ricordaFocus() {
+  try { localStorage.setItem("pando-focus", JSON.stringify({ data: oggiISO(), focus: stato.focus })); } catch (e) { /* vale per ora */ }
+}
+
+/* Un focus su un ambito o un progetto che non c'è più torna a tutto */
+function focusValido() {
+  var f = stato.focus;
+  if (f === "tutto" || f === "creare" || f === "sistemare") return;
+  if (f.indexOf("ambito:") === 0 && trovaAmbito(f.slice(7))) return;
+  if (f.indexOf("progetto:") === 0 && trovaProgetto(f.slice(9))) return;
+  stato.focus = "tutto";
+}
+
+function scegliFocus(f) {
+  var prima = stato.focus;
+  stato.focus = f;
+  ricordaFocus();
+  if (location.hash) { tornaACasa(); return; } // disegna() arriva con il cambio di pagina
+  disegna();
+  if (prima !== f) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function inFocus() { return stato.focus !== "tutto"; }
+
+/* L'ambito da proporre in un modulo nuovo: quello della scrivania, se c'è */
+function ambitoDelFocus() {
+  var f = stato.focus;
+  if (f.indexOf("ambito:") === 0) return f.slice(7);
+  if (f.indexOf("progetto:") === 0) { var p = trovaProgetto(f.slice(9)); return p ? p.ambito || "" : ""; }
+  return "";
+}
+
+function nomeDelFocus() {
+  var f = stato.focus;
+  if (f.indexOf("ambito:") === 0) { var a = trovaAmbito(f.slice(7)); return a ? a.nome : ""; }
+  if (f.indexOf("progetto:") === 0) { var p = trovaProgetto(f.slice(9)); return p ? p.nome : ""; }
+  return f === "tutto" ? "" : f;
+}
+function coloreDelFocus() {
+  var f = stato.focus, a = null;
+  if (f.indexOf("ambito:") === 0) a = trovaAmbito(f.slice(7));
+  if (f.indexOf("progetto:") === 0) { var p = trovaProgetto(f.slice(9)); a = p ? trovaAmbito(p.ambito) : null; }
+  return a ? a.colore : "";
+}
+
+function progettoNelFocus(p) {
+  var f = stato.focus;
+  if (!p) return false;
   if (f === "tutto") return true;
   if (f === "creare" || f === "sistemare") return (p.voglia || []).indexOf(f) > -1;
-  return "ambito:" + p.ambito === f;
+  if (f.indexOf("ambito:") === 0) return p.ambito === f.slice(7);
+  return p.id === f.slice(9);
+}
+function scadenzaNelFocus(sc) {
+  var f = stato.focus;
+  if (f === "tutto") return true;
+  var p = sc.progetto ? trovaProgetto(sc.progetto) : null;
+  if (f.indexOf("ambito:") === 0) return sc.ambito === f.slice(7) || (!!p && p.ambito === f.slice(7));
+  return progettoNelFocus(p);
+}
+function natoNelFocus(n) {
+  if (stato.focus === "tutto") return true;
+  return progettoNelFocus(n.progetto ? trovaProgetto(n.progetto) : null);
+}
+function semeNelFocus(i) {
+  var f = stato.focus;
+  if (f === "tutto") return true;
+  var p = trovaProgetto(i.progetto || i.daProgetto || "");
+  if (f.indexOf("ambito:") === 0) return (i.ambito || (p && p.ambito)) === f.slice(7);
+  return progettoNelFocus(p);
+}
+
+/* La fascia in alto e i titoli delle sezioni dicono dove sei */
+function disegnaFascia() {
+  var nome = nomeDelFocus();
+  $("fascia-focus").hidden = !inFocus();
+  document.body.classList.toggle("in-focus", inFocus());
+  $("nome-focus").textContent = nome;
+  $("fascia-focus").style.setProperty("--colore", coloreDelFocus() || "var(--accento)");
+  document.querySelectorAll(".tema-focus").forEach(function (t) { t.textContent = inFocus() ? " · " + nome.toLowerCase() : ""; });
+}
+
+/* Nel bosco, gli alberi fuori dalla scrivania si fanno trasparenti */
+function sfumaBosco() {
+  $("tavola").querySelectorAll(".albero").forEach(function (g) {
+    g.classList.toggle("sbiadito", !progettoNelFocus(trovaProgetto(g.getAttribute("data-id"))));
+  });
+}
+
+/* Semi: in Focus, i semi della scrivania stanno in vista */
+function disegnaSemi() {
+  $("zona-semi").hidden = !inFocus();
+  if (!inFocus()) return;
+  var semi = stato.dati.idee.filter(semeNelFocus).slice().reverse();
+  $("semi").innerHTML = semi.length ? semi.map(function (i) {
+    return '<li><svg class="ic piccola" aria-hidden="true"><use href="#seme"/></svg><span>' + esc(i.testo) + "</span></li>";
+  }).join("") : '<li class="vuoto">La sementeria non ha semi per questa scrivania.</li>';
 }
 
 function perNome(a, b) { return a.nome.localeCompare(b.nome, "it", { sensitivity: "base" }); }
@@ -512,14 +626,14 @@ function disegnaOrdine(quanti) {
 function disegnaProgetti() {
   var tutti = stato.dati.progetti.slice().sort(ordineScelto() === "recenti" ? perRecenti : perNome);
   var vivi = tutti.filter(function (p) { return p.fase !== "frutto"; });
-  var visibili = vivi.filter(passaIlFiltro);
+  var visibili = vivi.filter(progettoNelFocus);
   var box = $("progetti");
   disegnaOrdine(visibili.length);
 
   if (!vivi.length) {
     box.innerHTML = '<p class="vuoto">Nessun progetto in crescita. Aggiungine uno quando ti va.</p>';
   } else if (!visibili.length) {
-    box.innerHTML = '<p class="vuoto">Niente qui, per questa scelta. Un altro clic sul nome torna a tutto.</p>';
+    box.innerHTML = '<p class="vuoto">Nessun progetto in crescita su questa scrivania.</p>';
   } else {
     box.innerHTML = visibili.map(function (p) {
       var a = trovaAmbito(p.ambito);
@@ -543,7 +657,7 @@ function disegnaProgetti() {
   }
 
   // I progetti arrivati a frutto: nascosti, raggiungibili con un clic
-  var frutti = tutti.filter(function (p) { return p.fase === "frutto"; });
+  var frutti = tutti.filter(function (p) { return p.fase === "frutto" && progettoNelFocus(p); });
   var zona = $("a-frutto");
   if (!frutti.length) { zona.innerHTML = ""; return; }
   zona.innerHTML = '<div class="a-frutto"><button type="button" class="link" id="mostra-frutti">' +
@@ -637,10 +751,10 @@ function collegaScadenze(contenitore) {
 }
 
 function disegnaScadenze() {
-  var aperte = scadenzeAperte();
+  var aperte = scadenzeAperte().filter(scadenzaNelFocus);
   var box = $("scadenze");
   if (!aperte.length) {
-    box.innerHTML = '<p class="vuoto">Nessuna scadenza in vista.</p>';
+    box.innerHTML = '<p class="vuoto">' + (inFocus() ? "Nessuna scadenza su questa scrivania." : "Nessuna scadenza in vista.") + "</p>";
   } else {
     box.innerHTML = aperte.slice(0, SCADENZE_IN_VISTA).map(rigaScadenza).join("");
     collegaScadenze(box);
@@ -653,13 +767,13 @@ function disegnaScadenze() {
 
 function disegnaNati() {
   var nati = stato.dati.nati
-    .filter(function (n) { return -giorniDaOggi(n.data) <= 60; })
+    .filter(function (n) { return -giorniDaOggi(n.data) <= 60 && natoNelFocus(n); })
     .sort(function (a, b) { return a.data < b.data ? 1 : -1; })
     .slice(0, 5);
   var box = $("nati");
   $("cronologia-nati").hidden = !stato.dati.nati.length;
   if (!nati.length) {
-    box.innerHTML = stato.dati.nati.length
+    box.innerHTML = inFocus() ? '<p class="vuoto">Ancora nessuna orma su questa scrivania.</p>' : stato.dati.nati.length
       ? '<p class="vuoto">Niente di nuovo negli ultimi due mesi.</p>'
       : '<p class="vuoto">Quello che nasce compare qui.</p>';
     return;
@@ -728,7 +842,7 @@ function pulsanti(conElimina, extra) {
 
 function moduloProgetto(p) {
   var nuovo = !p;
-  p = p || { fase: "seme", voglia: [], ambito: stato.filtro.indexOf("ambito:") === 0 ? stato.filtro.slice(7) : "" };
+  p = p || { fase: "seme", voglia: [], ambito: ambitoDelFocus() };
   var voglia = p.voglia || [];
   var tipi = stato.dati.tipi.map(function (t) { return t.nome; });
   apriFinestra(
@@ -804,7 +918,7 @@ function eliminaProgetto(p) {
 
 function moduloScadenza(s, predefiniti) {
   var nuova = !s;
-  s = s || Object.assign({ data: "", ambito: stato.filtro.indexOf("ambito:") === 0 ? stato.filtro.slice(7) : "", spostamenti: [] }, predefiniti || {});
+  s = s || Object.assign({ data: "", ambito: ambitoDelFocus(), spostamenti: [] }, predefiniti || {});
   var progetti = stato.dati.progetti.slice().sort(perNome);
   var storico = (s.spostamenti || []).map(function (x) {
     return "<li>dal " + esc(inData(x.da).toLocaleDateString("it-IT")) + " al " + esc(inData(x.a).toLocaleDateString("it-IT")) +
@@ -1029,15 +1143,42 @@ function moduloNato(n) {
 
 /* --- Sementeria: le idee, come semi che decantano --- */
 
-function finestraIdee() {
+/* Il legame proposto per un seme nuovo: la scrivania in cui sei */
+function legameDelFocus() {
+  var f = stato.focus;
+  if (f.indexOf("ambito:") === 0) return "a:" + f.slice(7);
+  if (f.indexOf("progetto:") === 0) return "p:" + f.slice(9);
+  return "";
+}
+
+/* A cosa è legato un seme, in parole: un ambito, un progetto, o il frutto da cui è caduto */
+function testoLegame(i) {
+  var p = i.progetto ? trovaProgetto(i.progetto) : null;
+  if (p) return "per «" + p.nome + "»";
+  var a = i.ambito ? trovaAmbito(i.ambito) : null;
+  if (a) return a.nome;
+  var da = i.daProgetto ? trovaProgetto(i.daProgetto) : null;
+  if (da) return "dal frutto di «" + da.nome + "»";
+  return "";
+}
+
+function finestraIdee(legame) {
   var idee = stato.dati.idee.slice().reverse();
+  var vivi = stato.dati.progetti.filter(function (p) { return p.fase !== "frutto"; }).sort(perNome);
+  var scelta = function (valore, testo) {
+    return '<option value="' + esc(valore) + '"' + (valore === (legame || "") ? " selected" : "") + ">" + esc(testo) + "</option>";
+  };
+  var opzioni = scelta("", "nessun legame") +
+    (stato.dati.ambiti.length ? '<optgroup label="Un ambito">' + stato.dati.ambiti.map(function (a) { return scelta("a:" + a.id, a.nome); }).join("") + "</optgroup>" : "") +
+    (vivi.length ? '<optgroup label="Un progetto">' + vivi.map(function (p) { return scelta("p:" + p.id, p.nome); }).join("") + "</optgroup>" : "");
   apriFinestra(
     "<h3>Sementeria</h3>" +
     '<label class="campo"><span>Un seme, se ti va</span><textarea name="idea" placeholder="un\'idea, uno spunto, una cosa per il futuro"></textarea></label>' +
+    '<label class="campo"><span>Legato a, se vuoi</span><select name="legame">' + opzioni + "</select></label>" +
     (idee.length ? '<ul class="elenco-finestra">' + idee.map(function (i) {
-      var da = i.daProgetto ? trovaProgetto(i.daProgetto) : null;
+      var l = testoLegame(i);
       return '<li><span><span class="idea-testo">' + esc(i.testo) + "</span>" +
-        (da ? '<span class="didascalia" style="display:block">dal frutto di «' + esc(da.nome) + "»</span>" : "") + "</span>" +
+        (l ? '<span class="didascalia" style="display:block">' + esc(l) + "</span>" : "") + "</span>" +
         '<button type="button" class="link" data-id="' + esc(i.id) + '">togli</button></li>';
     }).join("") + "</ul>" : "") +
     '<div class="pulsanti"><div class="pulsanti-destra">' +
@@ -1046,8 +1187,13 @@ function finestraIdee() {
     function () {
       var t = $("modulo").elements.idea.value.trim();
       if (t) {
-        stato.dati.idee.push({ id: nuovoId(), testo: t, data: oggiISO() });
+        var seme = { id: nuovoId(), testo: t, data: oggiISO() };
+        var l = $("modulo").elements.legame.value;
+        if (l.indexOf("a:") === 0 && trovaAmbito(l.slice(2))) seme.ambito = l.slice(2);
+        if (l.indexOf("p:") === 0 && trovaProgetto(l.slice(2))) seme.progetto = l.slice(2);
+        stato.dati.idee.push(seme);
         salva();
+        disegna();
       }
       return true;
     }
@@ -1056,7 +1202,8 @@ function finestraIdee() {
     b.onclick = function () {
       stato.dati.idee = stato.dati.idee.filter(function (i) { return i.id !== b.getAttribute("data-id"); });
       salva();
-      finestraIdee();
+      disegna();
+      finestraIdee(legame);
     };
   });
 }
@@ -1693,7 +1840,7 @@ function testoDelFile(file) {
 
 function finestraDateFisse() {
   var ambiti = stato.dati.ambiti;
-  var ambito = stato.filtro.indexOf("ambito:") === 0 ? stato.filtro.slice(7) : (ambiti[0] ? ambiti[0].id : "");
+  var ambito = ambitoDelFocus() || (ambiti[0] ? ambiti[0].id : "");
   function vuota() { return { usa: true, data: "", ora: "", titolo: "", tipo: "", nota: "" }; }
   var righe = [vuota(), vuota(), vuota(), vuota(), vuota()];
 
@@ -2001,7 +2148,15 @@ $("nuovo-progetto").onclick = function () { moduloProgetto(null); };
 $("nuova-scadenza").onclick = function () { moduloScadenza(null); };
 $("nuovo-nato").onclick = function () { moduloNato(null); };
 $("cronologia-nati").onclick = finestraCronologia;
-$("apri-cassetto").onclick = finestraIdee;
+$("apri-cassetto").onclick = function () { finestraIdee(); };
+$("esci-focus").onclick = function () { scegliFocus("tutto"); };
+$("nuovo-seme").onclick = function () { finestraIdee(legameDelFocus()); };
+document.addEventListener("keydown", function (e) {
+  if (e.key !== "Escape" || !inFocus() || $("finestra").open || location.hash) return;
+  var t = e.target.tagName;
+  if (t === "INPUT" || t === "TEXTAREA" || t === "SELECT") return;
+  scegliFocus("tutto");
+});
 $("apri-ambiti").onclick = finestraAmbiti;
 $("apri-date-fisse").onclick = finestraDateFisse;
 $("apri-impostazioni").onclick = finestraImpostazioni;
@@ -2016,4 +2171,5 @@ document.addEventListener("visibilitychange", function () { if (!document.hidden
 setInterval(controllaRevisione, 20000);
 setInterval(caricaAttivita, 20000);
 
+stato.focus = leggiFocus() || "tutto";
 carica();

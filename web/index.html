@@ -210,6 +210,12 @@
 
 <div id="avviso" class="avviso" hidden></div>
 
+<!-- Focus: la fascia che dice su quale scrivania sei -->
+<div id="fascia-focus" class="fascia-focus" hidden>
+  <span>Scrivania: <b id="nome-focus"></b></span>
+  <button type="button" class="link" id="esci-focus">torna a tutto ×</button>
+</div>
+
 <main class="foglio">
   <header class="testata">
     <div>
@@ -246,7 +252,7 @@
   <div class="zone">
     <section class="zona-progetti" aria-labelledby="t-progetti">
       <div class="intestazione">
-        <h2 id="t-progetti">Sta crescendo</h2>
+        <h2 id="t-progetti">Sta crescendo<span class="tema-focus"></span></h2>
         <button type="button" class="link" id="nuovo-progetto">+ progetto</button>
       </div>
       <div id="ordine-progetti" class="ordine" hidden></div>
@@ -257,16 +263,24 @@
     <aside class="zona-destra">
       <section aria-labelledby="t-arrivo">
         <div class="intestazione">
-          <h2 id="t-arrivo">In arrivo</h2>
+          <h2 id="t-arrivo">In arrivo<span class="tema-focus"></span></h2>
           <button type="button" class="link" id="nuova-scadenza">+ scadenza</button>
         </div>
         <div id="scadenze" class="elenco-scadenze"></div>
         <button type="button" class="link vedi-tutto" id="vedi-tutto" hidden></button>
       </section>
 
+      <section aria-labelledby="t-semi" class="zona-semi" id="zona-semi" hidden>
+        <div class="intestazione">
+          <h2 id="t-semi">Semi<span class="tema-focus"></span></h2>
+          <button type="button" class="link" id="nuovo-seme">+ seme</button>
+        </div>
+        <ul id="semi" class="elenco-semi"></ul>
+      </section>
+
       <section aria-labelledby="t-nato" class="zona-nato">
         <div class="intestazione">
-          <h2 id="t-nato">Orme</h2>
+          <h2 id="t-nato">Orme<span class="tema-focus"></span></h2>
           <button type="button" class="link" id="nuovo-nato">+ aggiungi</button>
         </div>
         <div id="nati" class="elenco-nati"></div>
