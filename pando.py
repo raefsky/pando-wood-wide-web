@@ -67,6 +67,7 @@ TIPI_FILE = {
     ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
     ".json": "application/json; charset=utf-8",
+    ".webmanifest": "application/manifest+json; charset=utf-8",
     ".svg": "image/svg+xml",
     ".png": "image/png",
     ".ico": "image/x-icon",
@@ -831,7 +832,9 @@ def testo_applescript(t):
 
 FILE_DA_METTERE = ["pando.py", "promemoria.py", "attivita.py", "web/partenza-esempio.json",
                    "web/index.html", "web/app.js", "web/stile.css", "web/tavola.js",
-                   "web/prima.js", "web/sottofondo.js"]
+                   "web/prima.js", "web/sottofondo.js", "web/manifest.webmanifest",
+                   "web/icone/pando-32.png", "web/icone/pando-192.png", "web/icone/pando-512.png",
+                   "web/icone/pando-maschera-512.png", "web/icone/apple-touch-icon.png"]
 
 
 # La finestra del .dmg: sfondo di Pando, l'app a sinistra, Applicazioni a destra.
