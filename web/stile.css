@@ -4,6 +4,13 @@
 /* Testo grande, scelto nelle Impostazioni: tutta la pagina un po' più grande */
 html.testo-grande { zoom: 1.2; }
 
+/* Le tavolozze, scelte nelle Impostazioni. Ognuna è carta, inchiostro e un solo accento.
+   Senza scelta vale «Carta», quella qui sotto in :root. */
+html.tavolozza-muschio { --carta:#eef0e5; --carta-scura:#e0e5d4; --inchiostro:#22291e; --inchiostro-tenue:#596452; --linea:#c1c9b1; --accento:#4f6b3d; --inchiostro-medio:#3f4838; --campo:#f7f8f1; --inchiostro-sopra:#3a4234; }
+html.tavolozza-lago    { --carta:#edf1f0; --carta-scura:#dfe7e6; --inchiostro:#1e2a2e; --inchiostro-tenue:#536367; --linea:#bccbcb; --accento:#376670; --inchiostro-medio:#3a474b; --campo:#f6f8f8; --inchiostro-sopra:#344145; }
+html.tavolozza-duna    { --carta:#f6eee2; --carta-scura:#ece0cd; --inchiostro:#2f271e; --inchiostro-tenue:#6e5d49; --linea:#d6c4a6; --accento:#8a5f2c; --inchiostro-medio:#4d4133; --campo:#fbf6ee; --inchiostro-sopra:#4a3f32; }
+html.tavolozza-erica   { --carta:#f2eff3; --carta-scura:#e6e0e9; --inchiostro:#29242d; --inchiostro-tenue:#625a69; --linea:#cec4d4; --accento:#5f5590; --inchiostro-medio:#463f4c; --campo:#f9f7fa; --inchiostro-sopra:#433c48; }
+
 :root {
   --carta: #f5f0e4;
   --carta-scura: #ebe4d3;
@@ -11,6 +18,9 @@ html.testo-grande { zoom: 1.2; }
   --inchiostro-tenue: #6a6052;
   --linea: #cfc4ad;
   --accento: #4d6a3c;         /* l'unico accento: verde foglia */
+  --inchiostro-medio: #4a4237; /* le didascalie */
+  --campo: #fbf8f1;            /* il fondo dei campi da scrivere */
+  --inchiostro-sopra: #45403a; /* il bottone principale, sotto il mouse */
   --serif: Didot, "Bodoni 72", "Iowan Old Style", Georgia, serif;
   --sans: -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
@@ -155,7 +165,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 h2 { font-size: 30px; margin: 0; }
 
 .vuoto { color: var(--inchiostro-tenue); font-style: italic; font-family: var(--serif); font-size: 18px; margin: 6px 0 16px; }
-.didascalia { font-family: var(--serif); font-style: italic; color: #4a4237; font-size: 18px; margin: 0; }
+.didascalia { font-family: var(--serif); font-style: italic; color: var(--inchiostro-medio); font-size: 18px; margin: 0; }
 
 /* Icone */
 .ic { fill: none; color: var(--inchiostro); stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -197,7 +207,7 @@ h2 { font-size: 30px; margin: 0; }
 .link.piccolo { font-size: 14px; color: var(--inchiostro-tenue); }
 .scrivi-passo { display: flex; flex-direction: column; gap: 4px; flex: 1 1 260px; }
 .scrivi-passo span { font-family: var(--serif); font-style: italic; font-size: 17px; }
-.scrivi-passo input { font: inherit; padding: 6px 8px; border: 1px solid var(--linea); background: #fffdf6; }
+.scrivi-passo input { font: inherit; padding: 6px 8px; border: 1px solid var(--linea); background: var(--campo); }
 .prossimo b { font-weight: 600; }
 .passo:has(.scrivi-passo) { align-items: flex-end; }
 @media (max-width: 760px) { .passo { padding: 0 12px 0 14px; } }
@@ -264,7 +274,7 @@ dialog h3 { font-size: 28px; margin: 0 0 14px; }
   font: inherit;
   padding: 7px 8px;
   border: 1px solid var(--linea);
-  background: #fbf8f1;
+  background: var(--campo);
   color: var(--inchiostro);
   border-radius: 2px;
 }
@@ -291,7 +301,7 @@ dialog h3 { font-size: 28px; margin: 0 0 14px; }
 }
 .pulsante.principale { background: var(--inchiostro); color: var(--carta); }
 .pulsante:hover { background: var(--carta-scura); }
-.pulsante.principale:hover { background: #45403a; }
+.pulsante.principale:hover { background: var(--inchiostro-sopra); }
 
 /* Elenchi dentro le finestre (ambiti, idee, tutte le scadenze) */
 .elenco-finestra { list-style: none; padding: 0; margin: 0 0 14px; max-height: 50vh; overflow: auto; }
@@ -363,7 +373,7 @@ h3 { font-family: var(--serif); font-weight: 500; font-size: 25px; margin: 0; }
   font: inherit;
   padding: 8px 10px;
   border: 1px solid var(--linea);
-  background: #fbf8f1;
+  background: var(--campo);
   color: var(--inchiostro);
   border-radius: 2px;
 }
@@ -436,7 +446,7 @@ dialog.larga { width: min(860px, 94vw); }
 .intestazione-date { font-size: 15px; color: var(--inchiostro-tenue); }
 .esito-file { font-style: italic; margin: 0 0 10px; }
 .riga-tappa input, .riga-data input, .riga-data select, .tipo-data input, .tipo-data textarea {
-  font: inherit; padding: 5px 7px; border: 1px solid var(--linea); background: #fbf8f1; color: var(--inchiostro); border-radius: 2px; min-width: 0;
+  font: inherit; padding: 5px 7px; border: 1px solid var(--linea); background: var(--campo); color: var(--inchiostro); border-radius: 2px; min-width: 0;
 }
 .riga-tappa input[type="checkbox"], .riga-data input[type="checkbox"] { padding: 0; }
 
@@ -463,3 +473,16 @@ dialog.larga { width: min(860px, 94vw); }
 .elenco-semi li { display: flex; gap: 8px; align-items: center; padding: 5px 0; font-family: var(--serif); font-style: italic; font-size: 18px; }
 .elenco-semi li.vuoto { display: block; }
 .intestazione { gap: 4px 14px; flex-wrap: wrap; }
+
+/* Il seme del giorno: una frase sola, piccola, sotto la data */
+.seme-del-giorno { margin: -4px 0 10px auto; max-width: 34ch; text-align: right; font-family: var(--serif); font-style: italic; font-size: 17px; color: var(--inchiostro-tenue); }
+/* Orme: il colore dell'ambito accanto, le orme dei file più tenui */
+.riga-nato { border-left: 2px solid var(--colore, transparent); padding-left: 8px; }
+.orma-toccato { color: var(--inchiostro-tenue); }
+
+/* La scelta dei colori nelle Impostazioni */
+.tavolozze { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px; margin-bottom: 8px; }
+.tavolozza { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 3px; cursor: pointer; }
+.tavolozza:has(input:checked) { background: var(--carta-scura); }
+.campione-tavolozza { display: inline-flex; border: 1px solid var(--linea); flex: none; }
+.campione-tavolozza i { width: 14px; height: 22px; }

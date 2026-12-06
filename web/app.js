@@ -132,8 +132,17 @@ function cambiaFase(p, nuova) {
   p.fase = nuova;
   if (nuova === "frutto" && vecchia !== "frutto") {
     stato.dati.nati.push({ id: nuovoId(), titolo: p.nome, data: oggiISO(), progetto: p.id });
+  } else if (nuova !== vecchia) {
+    // Un'orma della crescita. Se cambia più volte nello stesso giorno, conta l'ultima.
+    stato.dati.orme = stato.dati.orme.filter(function (o) { return !(o.progetto === p.id && o.data === oggiISO()); });
+    stato.dati.orme.push({ id: nuovoId(), progetto: p.id, fase: nuova, data: oggiISO() });
+    // Si tengono solo le orme degli ultimi mesi: bastano per la Home
+    stato.dati.orme = stato.dati.orme.filter(function (o) { return -giorniDaOggi(o.data) <= 120; });
   }
 }
+
+/* Come si dice, in poche parole, che un progetto è passato a una fase */
+var ARRIVO_FASE = { seme: "è tornato il seme", germoglio: "è spuntato il germoglio", fusto: "è cresciuto il fusto", fiore: "è arrivato il fiore", frutto: "è arrivato il frutto" };
 
 function toccatoOra(p) { p.ultimaAttivita = oggiISO(); }
 
@@ -193,7 +202,7 @@ function carica() {
     .then(function (d) {
       stato.dati = d;
       stato.bloccato = false;
-      ["ambiti", "progetti", "scadenze", "nati", "idee"].forEach(function (k) {
+      ["ambiti", "progetti", "scadenze", "nati", "idee", "orme"].forEach(function (k) {
         if (!Array.isArray(d[k])) d[k] = [];
       });
       // Gli ambiti di partenza ricevono la loro icona, se non ne hanno già scelta una
@@ -207,6 +216,7 @@ function carica() {
       ricolorati.forEach(function (a) { a.colore = "#6e6496"; });
       nascondiErrori();
       applicaTestoGrande();
+      applicaTavolozza();
       disegna();
       caricaAttivita();
       completaDallaPartenza(d);
@@ -276,6 +286,7 @@ function caricaAttivita() {
 function disegna() {
   if (!stato.dati) return;
   $("oggi").textContent = dataLunga(oggiISO());
+  disegnaSemeDelGiorno();
   // Quale pagina mostrare: la casa o la scheda di un progetto
   var m = location.hash.match(/^#progetto\/(.+)$/);
   var p = m ? trovaProgetto(decodeURIComponent(m[1])) : null;
@@ -765,27 +776,97 @@ function disegnaScadenze() {
   vedi.onclick = finestraTutteScadenze;
 }
 
+/* Orme: ciò che è nato, le fasi cambiate e i file toccati, le più recenti prima.
+   I file toccati non si salvano: Pando li legge dalle cartelle dei progetti. */
+function elencoOrme(senzaFocus) {
+  var orme = [];
+  stato.dati.nati.forEach(function (n) {
+    orme.push({ tipo: "nato", data: n.data, testo: "è nato «" + n.titolo + "»", nato: n, progetto: n.progetto ? trovaProgetto(n.progetto) : null });
+  });
+  stato.dati.orme.forEach(function (o) {
+    var p = trovaProgetto(o.progetto);
+    if (p) orme.push({ tipo: "cresciuto", data: o.data, testo: "per «" + p.nome + "» " + ARRIVO_FASE[o.fase], fase: o.fase, progetto: p });
+  });
+  stato.dati.progetti.forEach(function (p) {
+    var ultima = "";
+    (p.puntatori || []).forEach(function (x) {
+      var a = x.tipo === "mac" && stato.attivita[x.indirizzo];
+      if (a && a.ultima && a.ultima.slice(0, 10) > ultima) ultima = a.ultima.slice(0, 10);
+    });
+    if (ultima) orme.push({ tipo: "toccato", data: ultima, testo: "file toccati in «" + p.nome + "»", progetto: p });
+  });
+  return orme
+    .filter(function (o) { return -giorniDaOggi(o.data) <= 60 && giorniDaOggi(o.data) <= 0; })
+    .filter(function (o) { return senzaFocus || (o.tipo === "nato" ? natoNelFocus(o.nato) : progettoNelFocus(o.progetto)); })
+    .sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; });
+}
+
+/* ---------- Il seme del giorno: una frase sola che osserva, mai che giudica ----------
+   Niente numeri, niente confronti, niente consigli. Se non c'è niente da osservare, tace.
+   La frase cambia da un giorno all'altro, ma resta la stessa per tutto il giorno. */
+function frasiDelGiorno() {
+  var frasi = [];
+  var orme = elencoOrme(true);
+  var settimana = orme.filter(function (o) { return -giorniDaOggi(o.data) <= 7; });
+  // Il ramo più mosso degli ultimi giorni, se ce n'è uno che spicca
+  var perAmbito = {};
+  settimana.forEach(function (o) {
+    var a = o.progetto && o.progetto.ambito;
+    if (a && trovaAmbito(a)) perAmbito[a] = (perAmbito[a] || 0) + 1;
+  });
+  var ordinati = Object.keys(perAmbito).sort(function (x, y) { return perAmbito[y] - perAmbito[x]; });
+  if (ordinati.length > 1 && perAmbito[ordinati[0]] >= 2 && perAmbito[ordinati[0]] > perAmbito[ordinati[1]]) {
+    frasi.push("In questi giorni il ramo più mosso è «" + trovaAmbito(ordinati[0]).nome + "».");
+  }
+  // Una crescita recente
+  var cresciuto = orme.filter(function (o) { return o.tipo === "cresciuto" && -giorniDaOggi(o.data) <= 3; })[0];
+  if (cresciuto) frasi.push(maiuscola(cresciuto.testo) + ".");
+  // Una cosa nata da poco
+  var nato = settimana.filter(function (o) { return o.tipo === "nato"; })[0];
+  if (nato) frasi.push("Di recente " + nato.testo + ".");
+  // Semi che aspettano in un ramo che si sta muovendo
+  ordinati.forEach(function (a) {
+    var semi = stato.dati.idee.filter(function (i) {
+      var p = trovaProgetto(i.progetto || i.daProgetto || "");
+      return (i.ambito || (p && p.ambito)) === a;
+    });
+    if (semi.length) frasi.push("Nella sementeria ci sono semi per «" + trovaAmbito(a).nome + "».");
+  });
+  return frasi;
+}
+
+function disegnaSemeDelGiorno() {
+  var box = $("seme-del-giorno");
+  var acceso = !(stato.dati.impostazioni && stato.dati.impostazioni.semeDelGiorno === false);
+  var frasi = acceso ? frasiDelGiorno() : [];
+  if (!frasi.length) { box.hidden = true; return; }
+  var numero = 0;
+  oggiISO().split("").forEach(function (c) { numero = (numero * 31 + c.charCodeAt(0)) % 9973; });
+  box.textContent = frasi[numero % frasi.length];
+  box.hidden = false;
+}
+
 function disegnaNati() {
-  var nati = stato.dati.nati
-    .filter(function (n) { return -giorniDaOggi(n.data) <= 60 && natoNelFocus(n); })
-    .sort(function (a, b) { return a.data < b.data ? 1 : -1; })
-    .slice(0, 5);
+  var orme = elencoOrme().slice(0, 5);
   var box = $("nati");
   $("cronologia-nati").hidden = !stato.dati.nati.length;
-  if (!nati.length) {
-    box.innerHTML = inFocus() ? '<p class="vuoto">Ancora nessuna orma su questa scrivania.</p>' : stato.dati.nati.length
-      ? '<p class="vuoto">Niente di nuovo negli ultimi due mesi.</p>'
-      : '<p class="vuoto">Quello che nasce compare qui.</p>';
+  if (!orme.length) {
+    box.innerHTML = '<p class="vuoto">' + (inFocus() ? "Ancora nessuna orma su questa scrivania." :
+      "Qui restano le orme di ciò che nasce e cresce.") + "</p>";
     return;
   }
-  box.innerHTML = nati.map(function (n) {
-    return '<div class="riga-nato"><svg class="ic" aria-hidden="true"><use href="#frutto"/></svg>' +
-      '<p><button type="button" class="link" data-id="' + esc(n.id) + '" style="color:inherit;padding:0">' + esc(n.titolo) + "</button>" +
-      '<span class="didascalia" style="display:block">' + esc(testoTempoFa(n.data)) + "</span></p></div>";
+  var icona = { nato: "frutto", toccato: "seme" };
+  box.innerHTML = orme.map(function (o, i) {
+    var a = o.progetto ? trovaAmbito(o.progetto.ambito) : null;
+    return '<div class="riga-nato orma-' + o.tipo + '"' + (a ? ' style="--colore:' + esc(a.colore) + '"' : "") + ">" +
+      '<svg class="ic" aria-hidden="true"><use href="#' + (o.fase || icona[o.tipo]) + '"/></svg>' +
+      '<p><button type="button" class="link" data-orma="' + i + '" style="color:inherit;padding:0;text-align:left">' + esc(o.testo) + "</button>" +
+      '<span class="didascalia" style="display:block">' + esc(testoTempoFa(o.data)) + "</span></p></div>";
   }).join("");
-  box.querySelectorAll("button").forEach(function (b) {
+  box.querySelectorAll("[data-orma]").forEach(function (b) {
     b.onclick = function () {
-      moduloNato(stato.dati.nati.find(function (n) { return n.id === b.getAttribute("data-id"); }));
+      var o = orme[+b.getAttribute("data-orma")];
+      if (o.tipo === "nato") moduloNato(o.nato); else apriProgetto(o.progetto.id);
     };
   });
 }
@@ -1990,6 +2071,25 @@ function controllaRevisione() {
 
 /* Testo grande: la scelta sta nelle impostazioni (così va anche nelle copie),
    e una copia resta nel browser perché prima.js la applichi subito all'apertura */
+/* Le tavolozze: carta, inchiostro e un solo accento. I colori sono in stile.css. */
+var TAVOLOZZE = [
+  ["carta", "Carta", "carta da erbario e verde foglia", ["#f5f0e4", "#2a251f", "#4d6a3c"]],
+  ["muschio", "Muschio", "il sottobosco dopo la pioggia", ["#eef0e5", "#22291e", "#4f6b3d"]],
+  ["lago", "Lago", "l'acqua ferma di un lago di montagna", ["#edf1f0", "#1e2a2e", "#376670"]],
+  ["duna", "Duna", "la luce del tardo pomeriggio", ["#f6eee2", "#2f271e", "#8a5f2c"]],
+  ["erica", "Erica", "la brughiera in fiore", ["#f2eff3", "#29242d", "#5f5590"]]
+];
+function tavolozzaScelta() {
+  var t = stato.dati && stato.dati.impostazioni && stato.dati.impostazioni.tavolozza;
+  return TAVOLOZZE.some(function (x) { return x[0] === t; }) ? t : "carta";
+}
+function applicaTavolozza(t) {
+  t = t || tavolozzaScelta();
+  var html = document.documentElement;
+  TAVOLOZZE.forEach(function (x) { html.classList.toggle("tavolozza-" + x[0], x[0] === t && t !== "carta"); });
+  try { localStorage.setItem("pando-tavolozza", t); } catch (e) { /* va bene lo stesso */ }
+}
+
 function applicaTestoGrande() {
   var si = !!(stato.dati.impostazioni && stato.dati.impostazioni.testoGrande);
   document.documentElement.classList.toggle("testo-grande", si);
@@ -2018,6 +2118,13 @@ function finestraImpostazioni() {
     '<h3 style="font-size:17px;margin-top:18px">Lettura</h3>' +
     '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="testoGrande"' + (imp.testoGrande ? " checked" : "") + "> testo grande</span></label></div>" +
     '<p class="aiuto" style="margin:0 0 8px">Tutta la pagina un po\' più grande, per leggere con comodo.</p>' +
+    '<p style="margin:12px 0 4px">Colori</p><div class="tavolozze">' + TAVOLOZZE.map(function (t) {
+      return '<label class="tavolozza"><input type="radio" name="tavolozza" value="' + t[0] + '"' + (t[0] === tavolozzaScelta() ? " checked" : "") + ">" +
+        '<span class="campione-tavolozza" aria-hidden="true">' + t[3].map(function (c) { return '<i style="background:' + c + '"></i>'; }).join("") + "</span>" +
+        "<span><b>" + t[1] + '</b><span class="didascalia" style="display:block;font-size:15px">' + t[2] + "</span></span></label>";
+    }).join("") + "</div>" +
+    '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="semeDelGiorno"' + (imp.semeDelGiorno === false ? "" : " checked") + "> seme del giorno</span></label></div>" +
+    '<p class="aiuto" style="margin:0 0 8px">Sotto la data, una frase che osserva i tuoi giorni. Mai numeri, mai consigli.</p>' +
 
     '<h3 style="font-size:17px;margin-top:18px">Pando sul Mac</h3>' +
     '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="avvio-mac" disabled> accendi Pando quando accendi il Mac</span></label></div>' +
@@ -2030,12 +2137,22 @@ function finestraImpostazioni() {
         promemoria: $("modulo").elements.promemoria.checked,
         paginaOgniGiorno: $("modulo").elements.pagina.checked,
         copiaOgni: parseInt(v("copiaOgni"), 10) || 0,
-        testoGrande: $("modulo").elements.testoGrande.checked
+        testoGrande: $("modulo").elements.testoGrande.checked,
+        semeDelGiorno: $("modulo").elements.semeDelGiorno.checked,
+        tavolozza: $("modulo").elements.tavolozza.value || "carta"
       });
+      applicaTavolozza();
       applicaTestoGrande();
+      disegnaSemeDelGiorno();
       salva(); return true;
     }
   );
+
+  // I colori si vedono subito mentre scegli; se chiudi senza salvare, torna quella di prima
+  $("modulo").querySelectorAll('input[name="tavolozza"]').forEach(function (r) {
+    r.onchange = function () { applicaTavolozza(r.value); };
+  });
+  $("finestra").addEventListener("close", function () { applicaTavolozza(); }, { once: true });
 
   function leggiStato() {
     fetch("/api/stato", { cache: "no-store" })
