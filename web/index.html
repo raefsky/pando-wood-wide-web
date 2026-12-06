@@ -219,7 +219,7 @@
     <div class="testata-destra">
       <p id="oggi" class="data-oggi"></p>
       <div class="comandi">
-        <button type="button" class="link" id="apri-cassetto"><svg class="ic piccola"><use href="#seme"/></svg>Cassetto delle idee</button>
+        <button type="button" class="link" id="apri-cassetto"><svg class="ic piccola"><use href="#seme"/></svg>Sementeria</button>
         <button type="button" class="link" id="apri-date-fisse">Date fisse</button>
         <button type="button" class="link" id="apri-ambiti">Ambiti</button>
         <button type="button" class="link" id="apri-impostazioni">Impostazioni</button>
@@ -233,15 +233,20 @@
   <div class="tavola-testata"><svg id="tavola" role="group" aria-label="Il bosco dei tuoi progetti: un pioppo per progetto, tutti dalla stessa radice"></svg></div>
 
   <div id="vista-casa">
-  <nav class="filtri" aria-label="Filtri per voglia">
-    <span class="etichetta-filtri">Oggi mi va di…</span>
-    <div id="filtri" class="bottoni-filtri"></div>
-  </nav>
+  <!-- Le tue foreste: la legenda del bosco, un nome per ambito -->
+  <nav class="legenda" id="legenda" aria-label="I tuoi ambiti, e il tipo di lavoro"></nav>
+
+  <section class="oggi" aria-labelledby="t-oggi">
+    <h2 id="t-oggi">Oggi</h2>
+    <p class="domanda-oggi">Su cosa vuoi concentrarti oggi?</p>
+    <div id="posti" class="posti"></div>
+    <div id="scelta-posto" class="scelta-posto" hidden></div>
+  </section>
 
   <div class="zone">
     <section class="zona-progetti" aria-labelledby="t-progetti">
       <div class="intestazione">
-        <h2 id="t-progetti">Progetti vivi</h2>
+        <h2 id="t-progetti">Sta crescendo</h2>
         <button type="button" class="link" id="nuovo-progetto">+ progetto</button>
       </div>
       <div id="ordine-progetti" class="ordine" hidden></div>
@@ -261,7 +266,7 @@
 
       <section aria-labelledby="t-nato" class="zona-nato">
         <div class="intestazione">
-          <h2 id="t-nato">Nato di recente</h2>
+          <h2 id="t-nato">Orme</h2>
           <button type="button" class="link" id="nuovo-nato">+ aggiungi</button>
         </div>
         <div id="nati" class="elenco-nati"></div>

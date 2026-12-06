@@ -29,3 +29,9 @@ icona/proposta-*
 
 # L’app e il .dmg costruiti
 dist/
+python-incorporato/
+
+# Proposte da discutere
+Proposta nuova Home.md
+web/proposta*.css
+web/proposta*.js

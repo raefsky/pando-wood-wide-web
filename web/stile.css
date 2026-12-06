@@ -73,33 +73,66 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .link:focus-visible, .riga-progetto:focus-visible, .riga-scadenza:focus-visible { outline: 2px solid var(--accento); outline-offset: 3px; }
 
 /* Filtri per voglia */
-.filtri {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin: 16px 0 26px;
+/* Le tue foreste: la legenda del bosco, come le didascalie di una tavola */
+.legenda { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding: 10px 2px 0; }
+.fig { font-family: var(--serif); font-style: italic; font-size: 18px; color: var(--inchiostro-tenue); }
+.voce-legenda {
+  display: inline-flex; align-items: center; gap: 7px; padding: 2px 0; background: none; border: none;
+  border-bottom: 2px solid transparent; font-family: var(--serif); font-style: italic; font-size: 19px;
+  color: var(--inchiostro); cursor: pointer;
 }
-.etichetta-filtri { font-family: var(--serif); font-style: italic; font-size: 20px; color: var(--inchiostro-tenue); margin-right: 6px; }
-.bottoni-filtri { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-/* Ogni voce è un cartellino, come le etichette di una collezione */
-.filtro {
-  background: #faf6ec;
-  border: 1px solid var(--linea);
-  border-radius: 3px;
-  padding: 6px 12px;
-  color: var(--inchiostro-tenue);
-  font-size: 15px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .03em;
+.voce-legenda:hover { border-bottom-color: var(--colore, var(--inchiostro-tenue)); }
+.voce-legenda[aria-pressed="true"] { border-bottom-color: var(--colore, var(--accento)); }
+.voce-legenda:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+.voce-legenda.tipo-lavoro { font-family: var(--sans); font-style: normal; font-size: 15px; color: var(--inchiostro-tenue); }
+.voce-legenda.tipo-lavoro[aria-pressed="true"] { color: var(--inchiostro); }
+.pallino { width: 10px; height: 10px; border-radius: 50%; background: var(--colore); flex: none; }
+.stacco-legenda { width: 1px; height: 18px; background: var(--linea); align-self: center; }
+
+/* Oggi: la sezione principale, con più aria intorno */
+.oggi { margin: 40px 0 50px; }
+.oggi h2 { font-size: 40px; }
+.domanda-oggi { margin: 2px 0 18px; font-family: var(--serif); font-style: italic; font-size: 21px; color: var(--inchiostro-tenue); }
+.posti { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+@media (max-width: 760px) { .posti { grid-template-columns: 1fr; } }
+/* Ogni posto ha la doppia cornice delle tavole e, a sinistra, il colore dell'ambito */
+.posto {
+  position: relative; display: flex; flex-direction: column; min-height: 180px;
+  padding: 16px 20px 14px; border: 1px solid var(--inchiostro);
+  outline: 1px solid var(--inchiostro); outline-offset: 3px; background: var(--carta);
 }
-.filtro:hover { color: var(--inchiostro); border-color: var(--inchiostro-tenue); }
-.filtro[aria-pressed="true"] { background: var(--inchiostro); color: var(--carta); border-color: var(--inchiostro); }
-.filtro[aria-pressed="true"] .icona-ambito { color: var(--carta) !important; }
-.filtro:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
-/* La lineetta fra il tipo di lavoro e gli ambiti */
-.stacco-filtri { width: 1px; height: 26px; background: var(--inchiostro-tenue); margin: 0 8px; }
+.posto::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--colore, transparent); }
+.posto h3 { font-size: 26px; line-height: 1.15; margin-top: 4px; }
+.sotto-posto { margin: 4px 0 0; font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--inchiostro-tenue); }
+.riga-posto { margin: 10px 0 0; }
+.entra { margin-top: auto; align-self: flex-end; padding-top: 12px; }
+.togli-posto {
+  position: absolute; top: 4px; right: 8px; background: none; border: none; font-size: 22px; line-height: 1;
+  color: var(--inchiostro-tenue); cursor: pointer; padding: 4px;
+}
+.togli-posto:hover { color: var(--inchiostro); }
+.posto-libero {
+  border: 1px dashed var(--inchiostro-tenue); outline: none; background: none; cursor: pointer;
+  align-items: center; justify-content: center; gap: 4px; color: var(--inchiostro-tenue); font: inherit;
+}
+.posto-libero::before { display: none; }
+.posto-libero span { font-family: var(--serif); font-size: 24px; color: var(--inchiostro); }
+.posto-libero small { font-size: 14px; }
+.posto-libero:hover { background: var(--carta-scura); }
+.posto-libero:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+
+/* La scelta di un posto */
+.scelta-posto { margin-top: 20px; padding: 12px 0 10px; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+.gruppo-scelta { margin-bottom: 10px; }
+.titolo-scelta { margin: 0 0 6px; font-family: var(--serif); font-style: italic; font-size: 18px; color: var(--inchiostro-tenue); }
+.opzioni-posto { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.opzione-posto {
+  display: inline-flex; align-items: center; gap: 6px; background: none; border: none; padding: 4px 0;
+  border-bottom: 1px dotted var(--linea); font: inherit; color: var(--inchiostro); cursor: pointer; text-align: left;
+}
+.opzione-posto:hover { border-bottom-color: var(--accento); }
+.opzione-posto:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+.quando-scelta { font-size: 14px; color: var(--inchiostro-tenue); }
 
 /* Le zone */
 .zone {
@@ -130,7 +163,7 @@ h2 { font-size: 30px; margin: 0; }
 .ic .pieno { fill: currentColor; stroke: none; }
 .ic.piccola { width: 18px; height: 18px; }
 
-/* Progetti vivi */
+/* Sta crescendo: i progetti vivi */
 .elenco-progetti { display: flex; flex-direction: column; }
 /* Ogni progetto: la riga che apre la scheda, e sotto il prossimo passo */
 .voce-progetto {
@@ -193,7 +226,7 @@ h2 { font-size: 30px; margin: 0; }
 .titolo-scadenza { margin: 0; font-size: 18px; }
 .vedi-tutto { margin-top: 8px; }
 
-/* Nato di recente: fascia più piccola */
+/* Orme: fascia più piccola */
 .zona-nato { margin-top: 40px; font-size: 16px; }
 .zona-nato h2 { font-size: 25px; }
 .elenco-nati { display: flex; flex-direction: column; gap: 10px; }
@@ -369,7 +402,6 @@ a.link { text-decoration: none; }
 .riga-progetto .icona-ambito { width: 50px; height: 50px; align-self: center; }
 .riga-scadenza { grid-template-columns: 72px 32px minmax(0, 1fr); }
 .riga-scadenza .icona-ambito { width: 30px; height: 30px; align-self: center; }
-.filtro .icona-ambito { width: 22px; height: 22px; vertical-align: -5px; margin-right: 4px; }
 .scheda-testa .icona-ambito { width: 64px; height: 64px; }
 .scheda-testa { grid-template-columns: 84px minmax(0, 1fr) auto auto; }
 .scelta-icone { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -407,3 +439,6 @@ dialog.larga { width: min(860px, 94vw); }
   font: inherit; padding: 5px 7px; border: 1px solid var(--linea); background: #fbf8f1; color: var(--inchiostro); border-radius: 2px; min-width: 0;
 }
 .riga-tappa input[type="checkbox"], .riga-data input[type="checkbox"] { padding: 0; }
+
+/* L'icona grande in un posto di Oggi (fase o ambito) */
+.posto .icona-posto { width: 50px; height: 50px; }

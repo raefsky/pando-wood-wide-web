@@ -13,7 +13,8 @@ var COLORI = [
   ["#6e6496", "erica"],
   ["#5c5346", "seppia"]
 ];
-var SCADENZE_IN_VISTA = 4;
+var SCADENZE_IN_VISTA = 3;
+var POSTI_OGGI = 3;
 
 /* Le icone degli ambiti (disegnate in index.html) */
 var ICONE_AMBITO = [
@@ -125,7 +126,7 @@ function etichettaFase(p) {
   return etichetteDi(p)[Math.max(0, FASI.indexOf(p.fase))];
 }
 
-/* Cambia fase. Il passaggio a frutto finisce da solo in «Nato di recente». */
+/* Cambia fase. Il passaggio a frutto finisce da solo nelle «Orme». */
 function cambiaFase(p, nuova) {
   var vecchia = p.fase;
   p.fase = nuova;
@@ -282,7 +283,8 @@ function disegna() {
   $("vista-progetto").hidden = !p;
   disegnaBosco();
   if (p) { disegnaSchedaProgetto(p); return; }
-  disegnaFiltri();
+  disegnaLegenda();
+  disegnaOggi();
   disegnaProgetti();
   disegnaScadenze();
   disegnaNati();
@@ -312,22 +314,164 @@ function disegnaBosco() {
   });
 }
 
-function elencoFiltri() {
-  var f = [["tutto", "tutto"], ["creare", "creare"], ["sistemare", "sistemare"]];
-  stato.dati.ambiti.forEach(function (a) { f.push(["ambito:" + a.id, nomeBreve(a), a]); });
-  return f;
+/* Le tue foreste: sotto il bosco, un nome per ambito nel suo colore, come le didascalie
+   di una tavola. Dopo gli ambiti, il tipo di lavoro: creare e sistemare.
+   Un clic sceglie cosa tenere in vista, un secondo clic torna a tutto. */
+function disegnaLegenda() {
+  var voci = stato.dati.ambiti.map(function (a) { return ["ambito:" + a.id, nomeBreve(a), a.colore]; });
+  var tipi = [["creare", "creare"], ["sistemare", "sistemare"]];
+  if (!voci.concat(tipi).some(function (f) { return f[0] === stato.filtro; })) stato.filtro = "tutto";
+  var bottone = function (f) {
+    return '<button type="button" class="voce-legenda' + (f[2] ? "" : " tipo-lavoro") + '" data-f="' + esc(f[0]) + '" aria-pressed="' + (f[0] === stato.filtro) + '"' +
+      (f[2] ? ' style="--colore:' + esc(f[2]) + '"><span class="pallino" aria-hidden="true"></span>' : ">") + esc(f[1]) + "</button>";
+  };
+  $("legenda").innerHTML = (voci.length ? '<span class="fig" aria-hidden="true">Fig.</span>' + voci.map(bottone).join("") +
+    '<span class="stacco-legenda" aria-hidden="true"></span>' : "") + tipi.map(bottone).join("");
+  $("legenda").querySelectorAll(".voce-legenda").forEach(function (b) {
+    b.onclick = function () {
+      var f = b.getAttribute("data-f");
+      stato.filtro = stato.filtro === f ? "tutto" : f;
+      disegna();
+    };
+  });
 }
 
-function disegnaFiltri() {
-  var filtri = elencoFiltri();
-  if (!filtri.some(function (f) { return f[0] === stato.filtro; })) stato.filtro = "tutto";
-  $("filtri").innerHTML = filtri.map(function (f, i) {
-    return (i === 3 ? '<span class="stacco-filtri" aria-hidden="true"></span>' : "") +
-      '<button type="button" class="filtro" data-f="' + esc(f[0]) + '" aria-pressed="' + (f[0] === stato.filtro) + '">' + (f[2] && f[2].icona ? iconaAmbito(f[2]).replace('role="img"', 'aria-hidden="true"') : "") + esc(f[1]) + "</button>";
+/* ---------- Oggi: fino a tre cose scelte da te, solo per oggi ---------- */
+
+/* I posti di oggi. Se sono di un altro giorno non valgono più: si riparte vuoti, senza ricordare niente. */
+function postiDiOggi() {
+  var o = stato.dati.oggi;
+  if (!o || o.data !== oggiISO() || !Array.isArray(o.posti)) return [];
+  return o.posti.filter(function (x) { return descriviPosto(x); }).slice(0, POSTI_OGGI);
+}
+
+function salvaPosti(posti) {
+  stato.dati.oggi = { data: oggiISO(), posti: posti };
+  salva();
+  disegna();
+}
+
+function stessoPosto(a, b) { return a && b && a.tipo === b.tipo && a.id === b.id; }
+
+function testoGiorni(iso) {
+  var g = giorniDaOggi(iso);
+  if (g > 1) return "tra " + g + " giorni";
+  if (g === 1) return "domani";
+  if (g === 0) return "oggi";
+  return "già passata";
+}
+
+/* Cosa mostrare in un posto: un progetto, un ambito intero o una scadenza. Null se non esiste più. */
+function descriviPosto(x) {
+  if (!x) return null;
+  if (x.tipo === "progetto") {
+    var p = trovaProgetto(x.id);
+    if (!p) return null;
+    var a = trovaAmbito(p.ambito);
+    return {
+      icona: '<svg class="ic icona-posto" aria-hidden="true"><use href="#' + esc(p.fase) + '"/></svg>',
+      titolo: p.nome, sotto: (a ? nomeBreve(a) + " · " : "") + etichettaFase(p),
+      riga: p.prossimoPasso ? "→ " + p.prossimoPasso : "", colore: a ? a.colore : ""
+    };
+  }
+  if (x.tipo === "ambito") {
+    var am = trovaAmbito(x.id);
+    if (!am) return null;
+    var suoi = stato.dati.progetti.filter(function (q) { return q.ambito === am.id && q.fase !== "frutto"; }).sort(perNome);
+    var vicina = scadenzeAperte().filter(function (sc) { return sc.ambito === am.id && giorniDaOggi(sc.data) >= 0; })[0];
+    return {
+      icona: am.icona ? iconaAmbito(am).replace('class="icona-ambito"', 'class="icona-ambito icona-posto"') : "",
+      titolo: am.nome,
+      sotto: suoi.length ? suoi.slice(0, 3).map(function (q) { return q.nome; }).join(", ") + (suoi.length > 3 ? "…" : "") : "nessun progetto in crescita",
+      riga: vicina ? vicina.titolo + ", " + testoGiorni(vicina.data) : "", colore: am.colore
+    };
+  }
+  if (x.tipo === "scadenza") {
+    var sc = stato.dati.scadenze.find(function (y) { return y.id === x.id; });
+    if (!sc || sc.fatta) return null;
+    var as = trovaAmbito(sc.ambito), pc = sc.progetto ? trovaProgetto(sc.progetto) : null;
+    return {
+      icona: as && as.icona ? iconaAmbito(as).replace('class="icona-ambito"', 'class="icona-ambito icona-posto"') : "",
+      titolo: sc.titolo, sotto: maiuscola(testoGiorni(sc.data)) + (as ? " · " + nomeBreve(as) : ""),
+      riga: pc ? "per «" + pc.nome + "»" : "", colore: as ? as.colore : ""
+    };
+  }
+  return null;
+}
+
+function disegnaOggi() {
+  var posti = postiDiOggi();
+  var box = $("posti");
+  var html = posti.map(function (x, i) {
+    var d = descriviPosto(x);
+    return '<article class="posto"' + (d.colore ? ' style="--colore:' + esc(d.colore) + '"' : "") + ">" +
+      '<button type="button" class="togli-posto" data-togli="' + i + '" aria-label="Libera il posto di «' + esc(d.titolo) + '»" title="Libera questo posto">×</button>' +
+      d.icona + "<h3>" + esc(d.titolo) + "</h3>" +
+      '<p class="sotto-posto">' + esc(d.sotto) + "</p>" +
+      (d.riga ? '<p class="riga-posto">' + esc(d.riga) + "</p>" : "") +
+      '<button type="button" class="link entra" data-entra="' + i + '">entra →</button></article>';
   }).join("");
-  $("filtri").querySelectorAll(".filtro").forEach(function (b) {
-    b.onclick = function () { stato.filtro = b.getAttribute("data-f"); disegna(); };
+  if (posti.length < POSTI_OGGI) {
+    html += '<button type="button" class="posto posto-libero" id="scegli-posto"><span>+ scegli</span><small>' +
+      (posti.length ? "un altro posto libero" : "un progetto, un ambito o una scadenza") + "</small></button>";
+  }
+  box.innerHTML = html;
+  box.querySelectorAll("[data-togli]").forEach(function (b) {
+    b.onclick = function () {
+      var nuovi = posti.slice();
+      nuovi.splice(+b.getAttribute("data-togli"), 1);
+      salvaPosti(nuovi);
+    };
   });
+  box.querySelectorAll("[data-entra]").forEach(function (b) {
+    b.onclick = function () { entraNelPosto(posti[+b.getAttribute("data-entra")]); };
+  });
+  if ($("scegli-posto")) $("scegli-posto").onclick = function () { apriScelta(posti); };
+}
+
+/* «entra»: per ora porta al progetto, all'ambito in vista o alla scadenza */
+function entraNelPosto(x) {
+  if (x.tipo === "progetto") { apriProgetto(x.id); return; }
+  if (x.tipo === "scadenza") { moduloScadenza(stato.dati.scadenze.find(function (y) { return y.id === x.id; })); return; }
+  stato.filtro = "ambito:" + x.id;
+  disegna();
+  $("t-progetti").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function apriScelta(posti) {
+  var box = $("scelta-posto");
+  var gia = function (tipo, id) { return posti.some(function (x) { return stessoPosto(x, { tipo: tipo, id: id }); }); };
+  var opzione = function (tipo, id, dentro, colore) {
+    return '<button type="button" class="opzione-posto" data-tipo="' + tipo + '" data-id="' + esc(id) + '"' +
+      (colore ? ' style="--colore:' + esc(colore) + '"' : "") + ">" + dentro + "</button>";
+  };
+  var progetti = stato.dati.progetti.filter(function (p) { return p.fase !== "frutto" && !gia("progetto", p.id); }).sort(perNome);
+  var ambiti = stato.dati.ambiti.filter(function (a) { return !gia("ambito", a.id); });
+  var scadenze = scadenzeAperte().filter(function (sc) { var g = giorniDaOggi(sc.data); return g >= 0 && g <= 30 && !gia("scadenza", sc.id); }).slice(0, 6);
+  var gruppo = function (titolo, voci) {
+    return voci.length ? '<div class="gruppo-scelta"><p class="titolo-scelta">' + titolo + '</p><div class="opzioni-posto">' + voci.join("") + "</div></div>" : "";
+  };
+  var html = gruppo("Un progetto", progetti.map(function (p) {
+      return opzione("progetto", p.id, '<svg class="ic piccola" aria-hidden="true"><use href="#' + esc(p.fase) + '"/></svg>' + esc(p.nome));
+    })) +
+    gruppo("Un ambito intero", ambiti.map(function (a) {
+      return opzione("ambito", a.id, '<span class="pallino" aria-hidden="true"></span>' + esc(a.nome), a.colore);
+    })) +
+    gruppo("Una scadenza vicina", scadenze.map(function (sc) {
+      return opzione("scadenza", sc.id, esc(sc.titolo) + ' <span class="quando-scelta">' + esc(testoGiorni(sc.data)) + "</span>");
+    }));
+  box.innerHTML = (html || '<p class="vuoto">Non c\'è ancora niente da scegliere: aggiungi un progetto o un ambito.</p>') +
+    '<button type="button" class="link piccolo" id="chiudi-scelta">lascia stare</button>';
+  box.hidden = false;
+  box.querySelectorAll(".opzione-posto").forEach(function (b) {
+    b.onclick = function () {
+      box.hidden = true;
+      salvaPosti(posti.concat([{ tipo: b.getAttribute("data-tipo"), id: b.getAttribute("data-id") }]).slice(0, POSTI_OGGI));
+    };
+  });
+  $("chiudi-scelta").onclick = function () { box.hidden = true; $("scegli-posto").focus(); };
+  var primo = box.querySelector(".opzione-posto");
+  if (primo) primo.focus();
 }
 
 function passaIlFiltro(p) {
@@ -375,7 +519,7 @@ function disegnaProgetti() {
   if (!vivi.length) {
     box.innerHTML = '<p class="vuoto">Nessun progetto in crescita. Aggiungine uno quando ti va.</p>';
   } else if (!visibili.length) {
-    box.innerHTML = '<p class="vuoto">Niente qui, per questo filtro.</p>';
+    box.innerHTML = '<p class="vuoto">Niente qui, per questa scelta. Un altro clic sul nome torna a tutto.</p>';
   } else {
     box.innerHTML = visibili.map(function (p) {
       var a = trovaAmbito(p.ambito);
@@ -860,13 +1004,13 @@ function finestraCronologia() {
   });
 }
 
-/* --- Nato di recente (aggiunta a mano) --- */
+/* --- Orme: ciò che è nato (aggiunta a mano) --- */
 
 function moduloNato(n) {
   var nuovo = !n;
   n = n || { data: oggiISO() };
   apriFinestra(
-    "<h3>" + (nuovo ? "Cosa è nato" : "Nato di recente") + "</h3>" +
+    "<h3>" + (nuovo ? "Cosa è nato" : "È nato") + "</h3>" +
     '<label class="campo"><span>Cosa</span><input name="titolo" required value="' + esc(n.titolo) + '" placeholder="episodio uscito, brano chiuso..."></label>' +
     '<label class="campo"><span>Quando</span><input type="date" name="data" required value="' + esc(n.data) + '"></label>' +
     pulsanti(!nuovo),
@@ -883,13 +1027,13 @@ function moduloNato(n) {
   );
 }
 
-/* --- Cassetto delle idee --- */
+/* --- Sementeria: le idee, come semi che decantano --- */
 
 function finestraIdee() {
   var idee = stato.dati.idee.slice().reverse();
   apriFinestra(
-    "<h3>Cassetto delle idee</h3>" +
-    '<label class="campo"><span>Un\'idea, se ti va</span><textarea name="idea"></textarea></label>' +
+    "<h3>Sementeria</h3>" +
+    '<label class="campo"><span>Un seme, se ti va</span><textarea name="idea" placeholder="un\'idea, uno spunto, una cosa per il futuro"></textarea></label>' +
     (idee.length ? '<ul class="elenco-finestra">' + idee.map(function (i) {
       var da = i.daProgetto ? trovaProgetto(i.daProgetto) : null;
       return '<li><span><span class="idea-testo">' + esc(i.testo) + "</span>" +
@@ -898,7 +1042,7 @@ function finestraIdee() {
     }).join("") + "</ul>" : "") +
     '<div class="pulsanti"><div class="pulsanti-destra">' +
     '<button type="submit" class="pulsante" value="annulla" formnovalidate>Chiudi</button>' +
-    '<button type="submit" class="pulsante principale" value="salva">Metti nel cassetto</button></div></div>',
+    '<button type="submit" class="pulsante principale" value="salva">Metti nella sementeria</button></div></div>',
     function () {
       var t = $("modulo").elements.idea.value.trim();
       if (t) {
@@ -1122,7 +1266,7 @@ function disegnaSchedaProgetto(p) {
         '<span class="fase-nome">' + f + "</span>" +
         '<span class="fase-etichetta">' + esc(etichette[i]) + "</span></button></li>";
     }).join("") + "</ol>" +
-    (p.fase === "frutto" ? '<p><button type="button" class="link" id="lascia-seme"><svg class="ic piccola"><use href="#seme"/></svg>Lascia cadere un seme nel cassetto</button></p>' : "") +
+    (p.fase === "frutto" ? '<p><button type="button" class="link" id="lascia-seme"><svg class="ic piccola"><use href="#seme"/></svg>Lascia cadere un seme nella sementeria</button></p>' : "") +
     "</section>" +
 
     '<div class="scheda-colonne">' +
@@ -1318,7 +1462,7 @@ function moduloSeme(p) {
   apriFinestra(
     "<h3>Un seme da «" + esc(p.nome) + "»</h3>" +
     '<label class="campo"><span>L\'idea</span><textarea name="idea" required></textarea></label>' +
-    '<p class="aiuto">Finisce nel cassetto delle idee, con un ricordo del progetto da cui è nata.</p>' +
+    '<p class="aiuto">Finisce nella sementeria, con un ricordo del progetto da cui è nato.</p>' +
     pulsanti(false),
     function () {
       var t = $("modulo").elements.idea.value.trim();
