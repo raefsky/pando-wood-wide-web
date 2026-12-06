@@ -277,6 +277,8 @@ function carica() {
       disegna();
       if (sulMac) { caricaAttivita(); completaDallaPartenza(d); }
       if (ricolorati.length) salva();
+      chiediDiTenereIDati();
+      ricordaLaCopia();
       if (location.hash === "#copia") {
         history.replaceState(null, "", location.pathname);
         finestraImpostazioni();
@@ -2189,15 +2191,25 @@ function applicaTestoGrande() {
 }
 
 /* Le parti delle Impostazioni che servono solo con il programma del Mac */
-function partiDelMac(imp, scelteCopia) {
+function partiDelMac(imp) {
   return (
     '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="promemoria"' + (imp.promemoria ? " checked" : "") + "> promemoria delle scadenze</span></label></div>" +
     '<p class="aiuto">Al massimo due cenni per scadenza, di giorno, in una finestrella che sparisce da sola.</p>' +
-    '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="pagina"' + (imp.paginaOgniGiorno ? " checked" : "") + "> apri questa pagina la prima volta di ogni giorno</span></label></div>" +
+    '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="pagina"' + (imp.paginaOgniGiorno ? " checked" : "") + "> apri questa pagina la prima volta di ogni giorno</span></label></div>"
+  );
+}
 
+/* La copia di sicurezza: sul Mac la prepara il programma, nel browser la pagina stessa */
+function sezioneCopia(imp, scelteCopia) {
+  return (
     '<h3 style="font-size:17px;margin-top:18px" id="titolo-copia">Copia di sicurezza</h3>' +
-    '<p class="aiuto" style="margin-top:4px">I dati di Pando restano solo su questo Mac. Ogni tanto esportane una copia: è un file con la data nel nome, che finisce nella cartella Download. Poi caricalo tu dove tieni le tue copie, per esempio su un disco o nel cloud.</p>' +
-    '<p style="display:flex;gap:18px;flex-wrap:wrap;margin:0 0 6px"><a class="link" href="/api/esporta" download id="esporta">Esporta una copia</a>' +
+    (sulMac
+      ? '<p class="aiuto" style="margin-top:4px">I dati di Pando restano solo su questo Mac. Ogni tanto esportane una copia: è un file con la data nel nome, che finisce nella cartella Download. Poi caricalo tu dove tieni le tue copie, per esempio su un disco o nel cloud.</p>'
+      : '<p class="aiuto" style="margin-top:4px">I dati di Pando restano solo in questo browser, su questo computer. Nessuno li vede, ma se cancelli i dati del browser o cambi computer non ci sono più. Per questo ogni tanto esportane una copia: è un file con la data nel nome, che finisce nella cartella Download. Poi tienilo dove tieni le tue copie, per esempio su un disco o nel cloud. Con la stessa copia puoi portare Pando su un altro computer.</p>' +
+        '<p class="didascalia" id="stato-memoria" style="margin:0 0 8px"></p>') +
+    '<p style="display:flex;gap:18px;flex-wrap:wrap;margin:0 0 6px">' +
+    (sulMac ? '<a class="link" href="/api/esporta" download id="esporta">Esporta una copia</a>'
+      : '<button type="button" class="link" id="esporta">Esporta una copia</button>') +
     '<button type="button" class="link" id="riprendi">Riprendi i dati da una copia</button></p>' +
     '<input type="file" id="file-copia" accept=".json,application/json" hidden>' +
     '<p class="didascalia" id="stato-copia" style="margin:0 0 10px"></p>' +
@@ -2221,7 +2233,8 @@ function finestraImpostazioni() {
   var scelteCopia = [[14, "ogni due settimane"], [30, "ogni mese"], [90, "ogni tre mesi"], [0, "mai"]];
   apriFinestra(
     "<h3>Impostazioni</h3>" +
-    (sulMac ? partiDelMac(imp, scelteCopia) : "") +
+    (sulMac ? partiDelMac(imp) : "") +
+    sezioneCopia(imp, scelteCopia) +
     '<h3 style="font-size:17px;margin-top:18px">Lettura</h3>' +
 
     '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="testoGrande"' + (imp.testoGrande ? " checked" : "") + "> testo grande</span></label></div>" +
@@ -2242,10 +2255,10 @@ function finestraImpostazioni() {
         semeDelGiorno: $("modulo").elements.semeDelGiorno.checked,
         tavolozza: $("modulo").elements.tavolozza.value || "carta"
       });
+      stato.dati.impostazioni.copiaOgni = parseInt(v("copiaOgni"), 10) || 0;
       if (sulMac) Object.assign(stato.dati.impostazioni, {
         promemoria: $("modulo").elements.promemoria.checked,
-        paginaOgniGiorno: $("modulo").elements.pagina.checked,
-        copiaOgni: parseInt(v("copiaOgni"), 10) || 0
+        paginaOgniGiorno: $("modulo").elements.pagina.checked
       });
       applicaTavolozza();
       applicaTestoGrande();
@@ -2259,7 +2272,17 @@ function finestraImpostazioni() {
     r.onchange = function () { applicaTavolozza(r.value); };
   });
   $("finestra").addEventListener("close", function () { applicaTavolozza(); }, { once: true });
-  if (!sulMac) return; // il resto parla con il programma del Mac
+  $("riprendi").onclick = function () { $("file-copia").click(); };
+  $("file-copia").onchange = function () {
+    var file = this.files[0];
+    this.value = "";
+    if (file) riprendiDaCopia(file);
+  };
+  if (!sulMac) {
+    $("esporta").onclick = function () { esportaDalBrowser(); mostraStatoCopia(); };
+    mostraStatoCopia();
+    return; // il resto parla con il programma del Mac
+  }
 
   function leggiStato() {
     fetch("/api/stato", { cache: "no-store" })
@@ -2288,32 +2311,6 @@ function finestraImpostazioni() {
   leggiStato();
 
   $("esporta").onclick = function () { setTimeout(leggiStato, 1500); };
-  $("riprendi").onclick = function () { $("file-copia").click(); };
-  $("file-copia").onchange = function () {
-    var file = this.files[0];
-    this.value = "";
-    if (!file) return;
-    testoDelFile(file).then(function (testo) {
-      var copia;
-      try { copia = JSON.parse(testo); } catch (e) { alert("Questo file non sembra una copia di Pando."); return; }
-      if (!copia || !Array.isArray(copia.progetti) || !Array.isArray(copia.scadenze)) {
-        alert("Questo file non sembra una copia di Pando."); return;
-      }
-      var conta = function (n, uno, tanti) { return n === 1 ? "1 " + uno : n + " " + tanti; };
-      var quanti = conta(copia.progetti.length, "progetto", "progetti") + ", " + conta(copia.scadenze.length, "scadenza", "scadenze");
-      if (!confirm("Riprendo i dati dalla copia «" + file.name + "» (" + quanti + ")?\n\n" +
-        "Quelli di adesso non si perdono: li metto da parte in un file nella cartella «dati» di Pando.")) return;
-      fetch("/api/ripristina", { method: "POST", headers: { "Content-Type": "application/json" }, body: testo })
-        .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
-        .then(function (x) {
-          if (!x.r.ok) { alert(x.j.errore || "Non sono riuscito a riprendere i dati."); return; }
-          chiudiFinestra();
-          carica();
-          mostraAvviso("Ho ripreso i dati dalla copia. Quelli di prima sono messi da parte, accanto ai dati di Pando, nel file " + x.j.daParte + ".", null, null, "info");
-        })
-        .catch(function () { alert("Il programma di Pando sembra spento."); });
-    });
-  };
   $("avvio-mac").onchange = function () {
     var spunta = this;
     fetch("/api/avvio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ attivo: spunta.checked }) })
@@ -2364,6 +2361,153 @@ function finestraTogliPando() {
       return true;
     }
   );
+}
+
+/* Riprende i dati da una copia. I dati di adesso non si perdono:
+   sul Mac il programma li mette da parte in un file, nel browser si scaricano prima nei Download. */
+function riprendiDaCopia(file) {
+  if (file.size > 5 * 1024 * 1024) { alert("Questo file è troppo grande per essere una copia di Pando."); return; }
+  testoDelFile(file).then(function (testo) {
+    var copia;
+    try { copia = JSON.parse(testo); } catch (e) { alert("Questo file non sembra una copia di Pando."); return; }
+    if (!datiValidi(copia)) { alert("Questo file non sembra una copia di Pando."); return; }
+    var conta = function (n, uno, tanti) { return n === 1 ? "1 " + uno : n + " " + tanti; };
+    var quanti = conta(copia.progetti.length, "progetto", "progetti") + ", " + conta(copia.scadenze.length, "scadenza", "scadenze");
+    if (!sulMac) {
+      if (!confirm("Riprendo i dati dalla copia «" + file.name + "» (" + quanti + ")?\n\n" +
+        "Quelli di adesso non si perdono: prima li scarico in un file nella cartella Download.")) return;
+      var daParte = "pando-prima-del-ripristino-" + oggiISO() + ".json";
+      try {
+        scaricaTesto(localStorage.getItem(CHIAVE_DATI) || JSON.stringify(stato.dati), daParte);
+        var attuale = localStorage.getItem(CHIAVE_DATI);
+        copia.rev = (parseInt(revNelBrowser(), 10) || 0) + 1;
+        var nuovo = JSON.stringify(copia);
+        if (attuale !== null) localStorage.setItem(CHIAVE_PRIMA, attuale);
+        localStorage.setItem(CHIAVE_DATI, nuovo);
+        if (localStorage.getItem(CHIAVE_DATI) !== nuovo) throw new Error("il browser non ha tenuto i dati");
+      } catch (e) {
+        alert("Non sono riuscito a riprendere i dati (" + e.message + "). Quelli di prima sono ancora qui.");
+        return;
+      }
+      chiudiFinestra();
+      carica();
+      mostraAvviso("Ho ripreso i dati dalla copia. Quelli di prima sono nella cartella Download, nel file " + daParte + ".", null, null, "info");
+      return;
+    }
+    if (!confirm("Riprendo i dati dalla copia «" + file.name + "» (" + quanti + ")?\n\n" +
+      "Quelli di adesso non si perdono: li metto da parte in un file nella cartella «dati» di Pando.")) return;
+    fetch("/api/ripristina", { method: "POST", headers: { "Content-Type": "application/json" }, body: testo })
+      .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
+      .then(function (x) {
+        if (!x.r.ok) { alert(x.j.errore || "Non sono riuscito a riprendere i dati."); return; }
+        chiudiFinestra();
+        carica();
+        mostraAvviso("Ho ripreso i dati dalla copia. Quelli di prima sono messi da parte, accanto ai dati di Pando, nel file " + x.j.daParte + ".", null, null, "info");
+      })
+      .catch(function () { alert("Il programma di Pando sembra spento."); });
+  });
+}
+
+/* La stessa prova di forma che fa il programma del Mac prima di salvare:
+   niente colori o link strani che la pagina potrebbe eseguire. */
+function datiValidi(d) {
+  var elenchi = ["ambiti", "progetti", "scadenze", "nati", "idee"];
+  var oggetto = function (x) { return !!x && typeof x === "object" && !Array.isArray(x); };
+  var elencoDiOggetti = function (x) { return Array.isArray(x) && x.every(oggetto); };
+  if (!oggetto(d)) return false;
+  if (!elenchi.every(function (k) { return elencoDiOggetti(d[k]); })) return false;
+  if (!d.ambiti.every(function (a) {
+    return (!("colore" in a) || /^#[0-9a-fA-F]{6}$/.test(String(a.colore))) &&
+      (a.tipiData === undefined || elencoDiOggetti(a.tipiData));
+  })) return false;
+  if (!d.scadenze.every(function (x) { return x.tappe === undefined || elencoDiOggetti(x.tappe); })) return false;
+  return d.progetti.every(function (p) {
+    var punt = p.puntatori || [];
+    return Array.isArray(punt) && punt.every(function (x) {
+      if (!oggetto(x) || (x.tipo !== "mac" && x.tipo !== "link")) return false;
+      return x.tipo !== "link" || /^https?:\/\//i.test(String(x.indirizzo || ""));
+    });
+  });
+}
+
+/* Fa scaricare un testo come file, nella cartella Download */
+function scaricaTesto(testo, nome) {
+  var url = URL.createObjectURL(new Blob([testo], { type: "application/json" }));
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+}
+
+/* ---------- La copia nel browser ----------
+   Le date delle copie stanno nel browser, come sul Mac stanno nel file locale del programma:
+   non viaggiano con i dati, perché valgono per questo computer. */
+var CHIAVE_COPIE = "pando-copie";
+var GIORNI_TRA_AVVISI_COPIA = 7; // come sul Mac: al massimo un cenno a settimana
+
+function statoCopie() {
+  try { return JSON.parse(localStorage.getItem(CHIAVE_COPIE)) || {}; } catch (e) { return {}; }
+}
+function cambiaStatoCopie(cambi) {
+  try { localStorage.setItem(CHIAVE_COPIE, JSON.stringify(Object.assign(statoCopie(), cambi))); } catch (e) { /* pazienza */ }
+}
+
+function esportaDalBrowser() {
+  var testo = localStorage.getItem(CHIAVE_DATI) || JSON.stringify(stato.dati);
+  scaricaTesto(testo, "pando-copia-" + oggiISO() + ".json");
+  cambiaStatoCopie({ ultimaEsportazione: oggiISO() });
+}
+
+function mostraStatoCopia() {
+  var ultima = statoCopie().ultimaEsportazione;
+  if ($("stato-copia")) {
+    $("stato-copia").textContent = ultima
+      ? "Ultima copia esportata: " + testoTempoFa(ultima) + "."
+      : "Nessuna copia esportata, per ora.";
+  }
+  var memoria = $("stato-memoria");
+  if (!memoria) return;
+  if (!navigator.storage || !navigator.storage.persisted) { memoria.textContent = ""; return; }
+  navigator.storage.persisted().then(function (si) {
+    memoria.textContent = si
+      ? "Il browser ha accettato di tenere questi dati: non li cancella da solo per fare spazio."
+      : "Il browser, se resta senza spazio, potrebbe cancellare questi dati da solo. Una copia ogni tanto ti mette al sicuro.";
+  }).catch(function () {});
+}
+
+/* Chiede al browser di non cancellare i dati di Pando per fare spazio.
+   Alcuni browser dicono sì da soli, altri lo chiedono a te, altri decidono loro. */
+function chiediDiTenereIDati() {
+  if (sulMac || !navigator.storage || !navigator.storage.persist) return;
+  navigator.storage.persisted().then(function (gia) {
+    if (!gia) return navigator.storage.persist();
+  }).catch(function () {});
+}
+
+/* Raro, come sul Mac: solo se è passato il tempo scelto dall'ultima copia, e mai più di una volta a settimana */
+function ricordaLaCopia() {
+  if (sulMac || !stato.dati) return;
+  var d = stato.dati;
+  var ogni = (d.impostazioni && d.impostazioni.copiaOgni !== undefined) ? +d.impostazioni.copiaOgni : 30;
+  if (!ogni) return;
+  if (!(d.progetti.length || d.scadenze.length || d.idee.length || d.nati.length)) return; // niente da mettere al sicuro
+  var oggi = oggiISO();
+  var st = statoCopie();
+  var riferimento = st.ultimaEsportazione || st.inizioCopie;
+  if (!riferimento) { cambiaStatoCopie({ inizioCopie: oggi }); return; } // si comincia a contare da oggi
+  if (giorniFra(riferimento, oggi) < ogni) return;
+  if (st.ultimoAvvisoCopia && giorniFra(st.ultimoAvvisoCopia, oggi) < GIORNI_TRA_AVVISI_COPIA) return;
+  if (!$("avviso").hidden) return; // non si copre un altro avviso
+  cambiaStatoCopie({ ultimoAvvisoCopia: oggi });
+  mostraAvviso("Ogni tanto conviene mettere al sicuro i dati di Pando: sono solo in questo browser.", "Esporta una copia", function () {
+    nascondiAvviso();
+    finestraImpostazioni();
+    var titolo = $("titolo-copia");
+    if (titolo) titolo.scrollIntoView({ block: "start" });
+  }, "info");
 }
 
 /* ---------- Avvio ---------- */
