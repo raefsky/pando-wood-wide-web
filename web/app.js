@@ -210,7 +210,45 @@ function scopriModo() {
     })
     .then(function (j) { sulMac = !!(j && "avvioAutomatico" in j); })
     .catch(function () { sulMac = false; })
-    .then(function () { document.documentElement.classList.toggle("nel-browser", !sulMac); });
+    .then(function () {
+      document.documentElement.classList.toggle("nel-browser", !sulMac);
+      if (!sulMac) preparaApp();
+    });
+}
+
+/* ---------- Pando come app ----------
+   Nel browser Pando si può installare: si apre in una finestra sua e funziona senza internet. */
+var invitoInstallazione = null; // Chrome ed Edge lo offrono; Safari e Firefox no
+
+function preparaApp() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function () { /* senza, Pando va lo stesso, ma solo con internet */ });
+  }
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault(); // niente fascia del browser: si installa dalle Impostazioni, se vuoi
+    invitoInstallazione = e;
+  });
+  window.addEventListener("appinstalled", function () {
+    invitoInstallazione = null;
+    chiediDiTenereIDati(); // da installato, il browser lo concede più volentieri
+  });
+}
+
+function installato() {
+  return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+}
+
+function sezioneApp() {
+  var testo;
+  if (installato()) {
+    testo = '<p class="aiuto" style="margin-top:4px">Pando è installato come app su questo computer. Si apre anche senza internet.</p>';
+  } else {
+    testo = '<p class="aiuto" style="margin-top:4px">Puoi installare Pando come un\'app: si apre in una finestra sua, dal Dock o dal menu Start, e funziona anche senza internet. Così il browser tiene i tuoi dati più volentieri.</p>' +
+      (invitoInstallazione
+        ? '<p style="margin:0 0 6px"><button type="button" class="link" id="installa">Installa Pando come app</button></p>'
+        : '<p class="aiuto" style="margin:0 0 6px">In Safari sul Mac: menu File, «Aggiungi al Dock». Su iPad e iPhone: il tasto Condividi, poi «Aggiungi alla schermata Home». In Chrome ed Edge: l\'icona di installazione nella barra dell\'indirizzo.</p>');
+  }
+  return '<h3 style="font-size:17px;margin-top:18px">Pando come app</h3>' + testo;
 }
 
 function prendiDati() {
@@ -2247,7 +2285,7 @@ function finestraImpostazioni() {
     '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="semeDelGiorno"' + (imp.semeDelGiorno === false ? "" : " checked") + "> seme del giorno</span></label></div>" +
     '<p class="aiuto" style="margin:0 0 8px">Sotto la data, una frase che osserva i tuoi giorni. Mai numeri, mai consigli.</p>' +
 
-    (sulMac ? sezioneMac() : "") +
+    (sulMac ? sezioneMac() : sezioneApp()) +
     pulsanti(false),
     function () {
       stato.dati.impostazioni = Object.assign({}, stato.dati.impostazioni || {}, {
@@ -2279,6 +2317,14 @@ function finestraImpostazioni() {
     if (file) riprendiDaCopia(file);
   };
   if (!sulMac) {
+    if ($("installa")) $("installa").onclick = function () {
+      var invito = invitoInstallazione;
+      if (!invito) return;
+      invito.prompt();
+      invito.userChoice.then(function (scelta) {
+        if (scelta.outcome === "accepted") { invitoInstallazione = null; chiudiFinestra(); }
+      }).catch(function () {});
+    };
     $("esporta").onclick = function () { esportaDalBrowser(); mostraStatoCopia(); };
     mostraStatoCopia();
     return; // il resto parla con il programma del Mac
