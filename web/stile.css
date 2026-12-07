@@ -63,7 +63,8 @@ h1 { font-size: 58px; line-height: 1; margin: 0; letter-spacing: 0.01em; }
 .guida h2 { font-size: 40px; margin: 10px 0 14px; }
 .indice-guida { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0 0 18px; margin-bottom: 8px; border-bottom: 1px solid var(--linea); }
 .capitolo-guida { padding-top: 26px; scroll-margin-top: 16px; }
-.capitolo-guida h3 { font-size: 28px; margin: 0 0 6px; }
+.capitolo-guida h3 { font-size: 28px; margin: 0 0 6px; display: flex; align-items: center; gap: 14px; }
+.icona-guida { width: 52px; height: 52px; flex: none; color: var(--inchiostro-tenue); }
 .capitolo-guida p { font-size: 18px; line-height: 1.6; margin: 0 0 12px; }
 .capitolo-guida .in-breve { font-family: var(--serif); font-style: italic; font-size: 20px; color: var(--inchiostro-tenue); margin-bottom: 14px; }
 .firma-guida { font-family: var(--serif); font-style: italic; text-align: right; }

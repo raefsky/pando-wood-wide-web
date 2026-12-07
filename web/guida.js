@@ -1,8 +1,11 @@
 /* Pando: la guida. Solo testo, la disegna app.js.
-   Ogni capitolo ha un «In breve» e poi qualche paragrafo in prosa. */
+   Ogni capitolo ha un'icona del bosco, un «In breve» e poi qualche paragrafo in prosa.
+   Le icone sono quelle di Pando: erbario, fusto, lente sulla foglia, lumaca, rondine,
+   seme, lepre (le orme), nido (i dati al sicuro), favo (l'app). */
 var GUIDA = [
   {
     id: "perche",
+    icona: "ambito-lettura",
     titolo: "Perché Pando",
     breve: "Pando è nato dal mio modo di lavorare, e oggi è a disposizione di chi lavora in modo simile.",
     testo: [
@@ -19,6 +22,7 @@ var GUIDA = [
   },
   {
     id: "bosco",
+    icona: "fusto",
     titolo: "Il bosco e le fasi",
     breve: "Ogni progetto è un albero, e la sua forma dice a che punto è.",
     testo: [
@@ -31,6 +35,7 @@ var GUIDA = [
   },
   {
     id: "oggi",
+    icona: "ambito-scuola",
     titolo: "Oggi e il Focus",
     breve: "Ogni giorno scegli tu su cosa concentrarti, al massimo tre cose.",
     testo: [
@@ -42,6 +47,7 @@ var GUIDA = [
   },
   {
     id: "progetti",
+    icona: "ambito-artigianato",
     titolo: "I progetti e il prossimo passo",
     breve: "Un progetto nasce con un nome. Il resto lo aggiungi solo se serve.",
     testo: [
@@ -53,6 +59,7 @@ var GUIDA = [
   },
   {
     id: "scadenze",
+    icona: "ambito-viaggi",
     titolo: "Scadenze, tappe e date fisse",
     breve: "Le scadenze restano in vista. Spostarle si può, senza colpa.",
     testo: [
@@ -66,6 +73,7 @@ var GUIDA = [
   },
   {
     id: "sementeria",
+    icona: "seme",
     titolo: "La Sementeria",
     breve: "Le idee si piantano quando vuoi, senza obblighi.",
     testo: [
@@ -76,6 +84,7 @@ var GUIDA = [
   },
   {
     id: "orme",
+    icona: "ambito-sport",
     titolo: "Le Orme",
     breve: "Le tracce di quello che hai fatto crescere, raccolte quasi da sole.",
     testo: [
@@ -86,6 +95,7 @@ var GUIDA = [
   },
   {
     id: "dati",
+    icona: "ambito-casa",
     titolo: "I tuoi dati e le copie",
     breve: "I dati restano sul tuo computer. Una copia ogni tanto li mette al sicuro.",
     testo: [
@@ -98,6 +108,7 @@ var GUIDA = [
   },
   {
     id: "app",
+    icona: "ambito-app",
     titolo: "Pando come app, e sul Mac",
     breve: "Puoi installarlo come un'app. Per il Mac esiste anche una versione con un piccolo programma.",
     testo: [

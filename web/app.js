@@ -2895,7 +2895,9 @@ function disegnaGuida() {
     }).join("") + "</nav>" +
     GUIDA.map(function (c) {
       return '<section class="capitolo-guida" id="capitolo-' + esc(c.id) + '" aria-labelledby="titolo-' + esc(c.id) + '">' +
-        '<h3 id="titolo-' + esc(c.id) + '">' + esc(c.titolo) + "</h3>" +
+        '<h3 id="titolo-' + esc(c.id) + '">' +
+        (c.icona ? '<svg class="ic icona-guida" aria-hidden="true"><use href="#' + esc(c.icona) + '"/></svg>' : "") +
+        "<span>" + esc(c.titolo) + "</span></h3>" +
         '<p class="in-breve">In breve: ' + esc(c.breve) + "</p>" +
         c.testo.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
         (c.firma ? '<p class="firma-guida">' + esc(c.firma) + "</p>" : "") +
