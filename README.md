@@ -38,12 +38,35 @@ In Chrome ed Edge Pando può fare da solo una copia al giorno in una cartella ch
 
 Pando non fa classifiche, non conta i giorni persi e non ti rimprovera.
 
+## Com'è
+
+I progetti, le scadenze e le idee di queste immagini sono inventati, solo per esempio.
+
+**La pagina principale.** In alto il bosco, poi Oggi, i progetti che crescono, le scadenze in arrivo e
+le orme degli ultimi giorni.
+
+![La pagina principale di Pando](immagini/casa.jpg)
+
+**Un progetto.** La fase di crescita, il prossimo passo, le note, dove sono i file e le sue scadenze.
+
+![La pagina di un progetto](immagini/progetto.jpg)
+
+**Il Focus su un ambito.** Si guarda solo la musica: gli altri alberi sbiadiscono e il resto si fa da
+parte.
+
+![Il Focus sull'ambito Musica](immagini/focus.jpg)
+
+**La Guida.** Racconta come funziona Pando e perché è nato.
+
+![La Guida dentro Pando](immagini/guida.jpg)
+
 ## Cosa c'è in questo repository
 
 - `web/`: la pagina di Pando. È tutto quello che va sul sito.
 - `pando.py`, `promemoria.py`, `attivita.py`: una versione di Pando come app del Mac, con un piccolo
   programma in Python che tiene i dati in un file e guarda le cartelle dei progetti. È ancora in prova.
 - `icona/`: i disegni dell'icona.
+- `immagini/`: le immagini di questa pagina.
 - `.github/workflows/pagine.yml`: la pubblicazione automatica del sito a ogni cambiamento.
 
 ## Chi l'ha fatto

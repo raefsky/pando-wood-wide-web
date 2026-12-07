@@ -1656,7 +1656,8 @@ function disegnaSchedaProgetto(p) {
     "<div>" +
     '<section class="scheda-sezione"><div class="intestazione"><h3>Dove sono i file</h3><button type="button" class="link" id="nuovo-puntatore">+ aggiungi</button></div>' +
     (puntatori.length ? '<ul class="puntatori">' + puntatori.map(rigaPuntatore).join("") + "</ul>"
-      : '<p class="vuoto">Nessun puntatore. Puoi aggiungere una cartella del Mac o un link a un file nel cloud.</p>') +
+      : '<p class="vuoto">Nessun puntatore. Puoi aggiungere ' + (sulMac ? "una cartella del Mac" : window.showDirectoryPicker ? "una cartella del computer" : "") +
+        (sulMac || window.showDirectoryPicker ? " o " : "") + 'un link a un file nel cloud.</p>') +
     "</section>" +
     '<section class="scheda-sezione"><div class="intestazione"><h3>Scadenze</h3><button type="button" class="link" id="nuova-scadenza-progetto">+ scadenza</button></div>' +
     (scadenze.length ? '<div class="elenco-scadenze" id="scadenze-progetto">' + scadenze.map(rigaScadenza).join("") + "</div>"
