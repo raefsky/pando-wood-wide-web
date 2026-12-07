@@ -237,6 +237,7 @@
         <button type="button" class="link" id="apri-date-fisse">Date fisse</button>
         <button type="button" class="link" id="apri-ambiti">Ambiti</button>
         <button type="button" class="link" id="apri-impostazioni">Impostazioni</button>
+        <a class="link" href="#guida" id="apri-guida">Guida</a>
       </div>
       <div class="sottofondo">
         <input type="range" id="volume-sottofondo" min="0" max="100" step="5" aria-label="Volume del sottofondo" hidden>
@@ -300,6 +301,9 @@
 
   <!-- La pagina di un singolo progetto: la prepara app.js -->
   <div id="vista-progetto" hidden></div>
+
+  <!-- La guida: la prepara app.js con i testi di guida.js -->
+  <div id="vista-guida" hidden></div>
 </main>
 
 <!-- Finestra per tutti i moduli: il contenuto lo prepara app.js -->
@@ -308,6 +312,7 @@
 </dialog>
 
 <script src="tavola.js"></script>
+<script src="guida.js"></script>
 <script src="app.js"></script>
 <script src="sottofondo.js"></script>
 </body>

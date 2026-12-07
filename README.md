@@ -46,6 +46,15 @@ Pando non fa classifiche, non conta i giorni persi e non ti rimprovera.
 - `icona/`: i disegni dell'icona.
 - `.github/workflows/pagine.yml`: la pubblicazione automatica del sito a ogni cambiamento.
 
+## Chi l'ha fatto
+
+Non sono uno sviluppatore, sono un appassionato di tecnologia. Il codice di Pando l'ho scritto con
+l'aiuto di Claude, un'intelligenza artificiale di Anthropic. Le idee, l'ispirazione, il modo di lavorare
+da cui Pando è nato e ogni scelta su come deve essere e comportarsi sono mie. La storia completa è nella
+Guida, dentro l'app.
+
+## Com'è fatto
+
 Tutto è scritto con HTML, CSS e JavaScript semplici, e con la sola libreria standard di Python. Niente
 framework e niente servizi esterni.
 

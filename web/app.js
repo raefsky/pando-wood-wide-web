@@ -326,6 +326,7 @@ function carica() {
       if (sulMac) { caricaAttivita(); completaDallaPartenza(d); }
       if (ricolorati.length) salva();
       chiediDiTenereIDati();
+      benvenuto();
       if (!sulMac) {
         cennoScadenze();
         ricordaLaCopia();
@@ -430,13 +431,21 @@ function disegna() {
   // Quale pagina mostrare: la casa o la scheda di un progetto
   var m = location.hash.match(/^#progetto\/(.+)$/);
   var p = m ? trovaProgetto(decodeURIComponent(m[1])) : null;
-  $("vista-casa").hidden = !!p;
+  var guida = location.hash === "#guida";
+  $("vista-casa").hidden = !!p || guida;
   $("vista-progetto").hidden = !p;
+  $("vista-guida").hidden = !guida;
   var ricordato = leggiFocus();
   if (ricordato !== null) stato.focus = ricordato; // a mezzanotte la scrivania torna a tutto
   focusValido();
   disegnaBosco();
   disegnaFascia();
+  if (guida) {
+    $("fascia-focus").hidden = true;
+    $("tavola").querySelectorAll(".sbiadito").forEach(function (g) { g.classList.remove("sbiadito"); });
+    disegnaGuida();
+    return;
+  }
   if (p) {
     $("fascia-focus").hidden = true;
     $("tavola").querySelectorAll(".sbiadito").forEach(function (g) { g.classList.remove("sbiadito"); });
@@ -2869,6 +2878,50 @@ function avvisoPermessi() {
       copiaAutomatica(false);
       leggiCartelleScelte();
     });
+  }, "info");
+}
+
+/* ---------- La guida ----------
+   I testi stanno in guida.js. Si apre con la voce «Guida» in alto (#guida). */
+function disegnaGuida() {
+  var vista = $("vista-guida");
+  if (vista.getAttribute("data-pronta")) return; // il testo non cambia: si scrive una volta sola
+  vista.innerHTML =
+    '<p class="ritorno"><button type="button" class="link" id="torna-dalla-guida">&larr; Torna a Pando</button></p>' +
+    '<article class="guida">' +
+    "<h2>Guida</h2>" +
+    '<nav class="indice-guida" aria-label="Capitoli della guida">' + GUIDA.map(function (c) {
+      return '<button type="button" class="link" data-capitolo="' + esc(c.id) + '">' + esc(c.titolo) + "</button>";
+    }).join("") + "</nav>" +
+    GUIDA.map(function (c) {
+      return '<section class="capitolo-guida" id="capitolo-' + esc(c.id) + '" aria-labelledby="titolo-' + esc(c.id) + '">' +
+        '<h3 id="titolo-' + esc(c.id) + '">' + esc(c.titolo) + "</h3>" +
+        '<p class="in-breve">In breve: ' + esc(c.breve) + "</p>" +
+        c.testo.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
+        (c.firma ? '<p class="firma-guida">' + esc(c.firma) + "</p>" : "") +
+        "</section>";
+    }).join("") +
+    "</article>";
+  vista.setAttribute("data-pronta", "1");
+  $("torna-dalla-guida").onclick = tornaACasa;
+  vista.querySelectorAll("[data-capitolo]").forEach(function (b) {
+    b.onclick = function () {
+      var c = $("capitolo-" + b.getAttribute("data-capitolo"));
+      if (c) c.scrollIntoView({ block: "start", behavior: "smooth" });
+    };
+  });
+}
+
+/* La prima volta, poche parole di benvenuto con la strada per la guida */
+function benvenuto() {
+  try {
+    if (localStorage.getItem("pando-benvenuto")) return;
+    if (!$("avviso").hidden || location.hash) return;
+    localStorage.setItem("pando-benvenuto", oggiISO());
+  } catch (e) { return; }
+  mostraAvviso("Questo è Pando. Se vuoi sapere com'è fatto e perché è nato, c'è la Guida.", "Apri la guida", function () {
+    nascondiAvviso();
+    location.hash = "#guida";
   }, "info");
 }
 

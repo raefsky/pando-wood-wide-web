@@ -1,0 +1,111 @@
+/* Pando: la guida. Solo testo, la disegna app.js.
+   Ogni capitolo ha un «In breve» e poi qualche paragrafo in prosa. */
+var GUIDA = [
+  {
+    id: "perche",
+    titolo: "Perché Pando",
+    breve: "Pando è nato dal mio modo di lavorare, e oggi è a disposizione di chi lavora in modo simile.",
+    testo: [
+      "Pando è nato da un bisogno mio. Porto avanti lavori molto diversi tra loro, che si intrecciano nella stessa settimana, e nessuna agenda riusciva a tenerli insieme nel modo giusto per me.",
+      "Le app che provavo mi chiedevano di compilare liste e di dare a ogni cosa una priorità. La mia energia però cambia da un giorno all'altro, e scelgo cosa fare in base alla voglia del momento. Le idee non le annoto subito. Le lascio decantare, e quelle buone tornano da sole. Quasi sempre a farmi ripartire è una scadenza vicina. E a fine giornata sto bene quando ho fatto nascere qualcosa, più che quando ho chiuso dei compiti.",
+      "C'era anche un problema più semplice. Le app che devo ricordarmi di aprire, dopo qualche giorno le dimentico. Volevo uno strumento che chiedesse poco, che si accorgesse da solo di cosa avevo toccato e che mi tenesse d'occhio le scadenze senza farmi sentire in colpa.",
+      "Così è nato Pando. L'ho costruito prima per me, un passo alla volta. Poi mi sono accorto che il mio modo di lavorare non è così raro, e l'ho reso disponibile a tutti.",
+      "Non sono uno sviluppatore, sono un appassionato di tecnologia. Il codice di Pando l'ho scritto con l'aiuto di Claude, un'intelligenza artificiale di Anthropic. Le idee invece sono mie, e anche l'ispirazione, il modo di lavorare da cui l'app è nata e ogni scelta su come deve essere e come deve comportarsi. Claude ha tradotto in codice quello che avevo in mente, e io ho provato, corretto e deciso ogni passo.",
+      "Il nome viene da un bosco dello Utah. Sono migliaia di pioppi tremuli, e sottoterra sono un'unica pianta con un'unica radice. In latino «pando» vuol dire anche «mi espando». Nell'app ogni progetto è un albero di quel bosco, e tutti nascono dalla stessa radice, che sei tu.",
+      "Per questo Pando non mette i lavori in fila per importanza e non tiene il conto di quelli rimasti indietro. Ti mostra come stanno i tuoi progetti e lascia a te la scelta. Le scadenze restano sempre in vista. Spostarne una costa un gesto e una riga di motivo, senza segni di colpa. E quello che fai nascere lo raccoglie nelle Orme.",
+      "I dati stanno sul tuo computer e non vengono mandati a nessuno. Per lo stesso motivo Pando non legge il tuo calendario e non si collega ad altri servizi. Le date che vuoi tenere d'occhio le porti dentro tu, e così decidi tu cosa entra."
+    ],
+    firma: "Roberto Lanza"
+  },
+  {
+    id: "bosco",
+    titolo: "Il bosco e le fasi",
+    breve: "Ogni progetto è un albero, e la sua forma dice a che punto è.",
+    testo: [
+      "In cima alla pagina c'è il bosco. Ogni progetto è un pioppo, piantato nell'ordine in cui l'hai creato, e tutti partono dalla stessa radice. Se passi sopra un albero si colora con il colore del suo ambito. Con un clic apri il progetto.",
+      "Le fasi sono cinque e seguono la crescita di una pianta. Il seme è un'idea appena piantata, ancora sotto terra. Il germoglio è un lavoro che comincia a prendere forma. Il fusto è la parte lunga, quella in cui si lavora di più. Il fiore arriva quando il risultato si vede. Il frutto è un lavoro concluso, che resta nel bosco con una chioma leggera.",
+      "Ogni tipo di progetto chiama le fasi a modo suo. Per una puntata di un podcast, per esempio, una fase può chiamarsi montaggio. Se le parole non ti tornano, nella scheda del progetto puoi cambiarle solo per quel progetto.",
+      "La fase si cambia dalla scheda del progetto, con un clic sull'icona giusta. Non c'è un ordine obbligato. A volte un lavoro torna indietro, e va bene così.",
+      "Sotto il bosco c'è la legenda, con un pallino colorato per ogni ambito. Gli ambiti sono le grandi aree del tuo lavoro. Quelli di partenza sono solo un esempio: da «Ambiti», in alto, li rinomini, li togli e ne crei di nuovi, con il nome, il colore e l'icona che preferisci."
+    ]
+  },
+  {
+    id: "oggi",
+    titolo: "Oggi e il Focus",
+    breve: "Ogni giorno scegli tu su cosa concentrarti, al massimo tre cose.",
+    testo: [
+      "La sezione Oggi ha tre posti. Ogni mattina sono vuoti e li riempi tu, se vuoi, con un progetto, un ambito o una scadenza. Nessuno te li propone e non c'è un ordine. Sono le cose a cui vuoi dare attenzione in quella giornata, e possono cambiare quando cambia la voglia.",
+      "Con «entra» su un posto, oppure con un clic su una voce della legenda, entri nel Focus. Il resto del bosco sbiadisce e le altre sezioni mostrano solo quello che riguarda la tua scelta. Una fascia in alto ricorda dove sei. Per uscire c'è «torna a tutto», oppure il tasto Esc.",
+      "Nella legenda ci sono anche due voci diverse dagli ambiti, creare e sistemare. Nella scheda di ogni progetto puoi segnare se è un lavoro in cui fai nascere qualcosa o uno in cui metti in ordine. Nelle giornate in cui hai voglia solo di una delle due cose, il Focus te le mostra tutte insieme, da qualsiasi ambito vengano.",
+      "Se ricarichi la pagina, il Focus resta. Vale però solo per quel giorno: la mattina dopo Pando riparte da tutto il bosco."
+    ]
+  },
+  {
+    id: "progetti",
+    titolo: "I progetti e il prossimo passo",
+    breve: "Un progetto nasce con un nome. Il resto lo aggiungi solo se serve.",
+    testo: [
+      "Con «+ progetto», nella sezione Sta crescendo, crei un progetto nuovo. Basta il nome. Se vuoi, scegli anche l'ambito, il tipo e la fase, e segni se è un lavoro da creare o da sistemare.",
+      "Il campo più utile è il prossimo passo. È una cosa piccola e concreta da fare la prossima volta, come «montare l'intro» o «scrivere la prima strofa». Quando l'hai fatta, «fatto» la toglie e puoi scrivere quella dopo. Avere pronto il primo gesto rende più facile ricominciare, soprattutto dopo qualche giorno di pausa.",
+      "Nella scheda del progetto ci sono anche le note e la sezione «Dove sono i file». Lì indichi dove stanno i materiali: un link a un file nel cloud, oppure una cartella del computer. Pando non apre, non sposta e non cancella mai i tuoi file. Delle cartelle guarda solo la data dell'ultima modifica, e così capisce da solo quando ci hai lavorato. Nella versione web questo funziona in Chrome e in Edge, con il bottone «Scegli una cartella sul computer».",
+      "Sotto ogni progetto leggi quando l'hai toccato l'ultima volta. È solo un'informazione, senza giudizio. I progetti arrivati al frutto escono dall'elenco ma restano nel bosco, e li ritrovi con «Progetti a frutto»."
+    ]
+  },
+  {
+    id: "scadenze",
+    titolo: "Scadenze, tappe e date fisse",
+    breve: "Le scadenze restano in vista. Spostarle si può, senza colpa.",
+    testo: [
+      "La sezione In arrivo mostra le scadenze più vicine. Una scadenza ha una data e, se serve, un'ora, un ambito e un progetto collegato. Puoi anche scrivere a chi l'hai promessa. Sapere che qualcuno la aspetta aiuta a non lasciarla scivolare.",
+      "Una scadenza può avere delle tappe che la precedono, per esempio preparare una bozza una settimana prima e rileggerla due giorni prima. Una consegna lunga divisa in tappe pesa meno, e si comincia prima senza accorgersene.",
+      "Se una data cambia, la cambi e basta. Pando ti chiede una riga sul perché, solo se ti va. Lo spostamento resta scritto nella scadenza, per tua memoria, e non compare da nessun'altra parte.",
+      "Le date fisse sono quelle decise da altri, come riunioni, consegne e appuntamenti. Da «Date fisse», in alto, le inserisci tutte insieme per un ambito, oppure le prendi da un file del calendario (.ics) o da una tabella salvata come CSV. Ogni ambito può avere i suoi tipi di data, con le tappe da proporre ogni volta.",
+      "Pando non legge da solo il tuo calendario, e non è una dimenticanza. Collegarlo vorrebbe dire dargli accesso a tutti i tuoi impegni, anche a quelli che con il lavoro non c'entrano. Così invece dentro Pando entra solo quello che scegli tu.",
+      "Quando apri Pando, se una scadenza è oggi o domani, compare un cenno in cima alla pagina, una volta al giorno. Si spegne dalle Impostazioni. Con l'app del Mac i promemoria arrivano anche a pagina chiusa, in una finestrella che sparisce da sola."
+    ]
+  },
+  {
+    id: "sementeria",
+    titolo: "La Sementeria",
+    breve: "Le idee si piantano quando vuoi, senza obblighi.",
+    testo: [
+      "La Sementeria è il posto delle idee. Ci metti un seme, anche una riga sola, e se vuoi lo leghi a un ambito o a un progetto. Non ci sono contatori, e Pando non ti invita mai a riempirla.",
+      "Molte idee hanno bisogno di tempo prima di diventare un lavoro. Nella Sementeria aspettano senza fretta, e quando una torna a farsi sentire la ritrovi lì. Se sei nel Focus, vedi solo i semi legati a quello che stai guardando.",
+      "Quando un progetto arriva al frutto, nella sua scheda puoi lasciar cadere un seme. È un'idea nata da quel lavoro, che porta con sé il ricordo del progetto da cui viene."
+    ]
+  },
+  {
+    id: "orme",
+    titolo: "Le Orme",
+    breve: "Le tracce di quello che hai fatto crescere, raccolte quasi da sole.",
+    testo: [
+      "Le Orme mettono insieme le tracce degli ultimi due mesi: un progetto che cambia fase, i file toccati nelle cartelle dei progetti e le cose nate. Le cose nate le aggiungi tu, con «+ aggiungi»: una puntata uscita, un brano finito, una lezione che è andata bene.",
+      "Non misurano quanto hai lavorato. Sono un diario che si scrive quasi da solo, utile soprattutto nelle settimane che sembrano vuote. Spesso, guardandole, si scopre che qualcosa è cresciuto lo stesso.",
+      "Sotto la data, in alto, c'è il seme del giorno. È una frase che osserva i tuoi giorni, per esempio quale ramo del bosco si è mosso di più. Non contiene numeri e non dà consigli. Se non ti serve, la spegni dalle Impostazioni."
+    ]
+  },
+  {
+    id: "dati",
+    titolo: "I tuoi dati e le copie",
+    breve: "I dati restano sul tuo computer. Una copia ogni tanto li mette al sicuro.",
+    testo: [
+      "Nella versione web i dati stanno nella memoria del browser, solo su quel computer. Non passano da nessun server e nessuno li vede. Proprio per questo, se cancelli i dati del browser o cambi computer, non ci sono più. Una copia ogni tanto evita brutte sorprese.",
+      "Nelle Impostazioni, «Esporta una copia» crea un file con la data nel nome, nella cartella Download. Tienilo dove tieni le tue copie, su un disco o nel cloud. «Riprendi i dati da una copia» fa il contrario. Prima di sostituire i dati, Pando scarica quelli di adesso in un altro file, così non si perde niente.",
+      "In Chrome e in Edge puoi scegliere una cartella per la copia automatica. Pando ci salva una copia al giorno e ne tiene sette, una per ogni giorno della settimana, rinnovandole. Se la cartella è nel cloud, le copie viaggiano da sole.",
+      "Pando ti ricorda la copia di rado, quando è passato il tempo che hai scelto, e mai più di una volta a settimana. Se la copia automatica funziona, il promemoria tace.",
+      "Con la stessa copia porti Pando su un altro computer o in un altro browser. Ricorda però che ogni Pando tiene i suoi dati: quello che scrivi in uno compare nell'altro solo quando ci riprendi una copia."
+    ]
+  },
+  {
+    id: "app",
+    titolo: "Pando come app, e sul Mac",
+    breve: "Puoi installarlo come un'app. Per il Mac esiste anche una versione con un piccolo programma.",
+    testo: [
+      "Pando si apre in qualsiasi browser, ma installato si usa meglio. In Chrome ed Edge lo installi dalle Impostazioni di Pando. In Safari sul Mac usi il menu File e «Aggiungi al Dock». Su iPad e iPhone tocchi il tasto Condividi e poi «Aggiungi alla schermata Home». Installato, si apre in una finestra sua e funziona anche senza internet.",
+      "Se usi Safari, installarlo conta ancora di più. Safari può cancellare i dati dei siti che non apri per una settimana, ma non quelli delle app installate.",
+      "Chrome ed Edge possono anche aprire Pando quando accendi il computer. Lo scegli nelle opzioni dell'app, dalla pagina chrome://apps o edge://apps.",
+      "Nelle Impostazioni trovi anche il testo grande e cinque tavolozze di colori presi dalla natura. In alto a destra c'è il sottofondo, un vento leggero con poche note, da accendere se ti aiuta a concentrarti.",
+      "Esiste anche una versione di Pando come app del Mac. Ha un piccolo programma che lavora in sottofondo: guarda da solo le cartelle dei progetti, manda i promemoria anche a pagina chiusa e può accendersi con il Mac. È ancora in prova, e il suo codice sta nello stesso posto di questa pagina, su GitHub."
+    ]
+  }
+];
