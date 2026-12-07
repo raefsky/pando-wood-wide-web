@@ -1,0 +1,70 @@
+# Pando Wood Wide Web
+
+Pando è un quaderno di campo per i tuoi progetti. Ogni progetto è un albero che cresce, dal seme al
+frutto, e tutti gli alberi nascono dalla stessa radice, come Pando, il bosco di pioppi dello Utah che
+sottoterra è un'unica pianta.
+
+Il nome di questa versione è un gioco di parole: il *Wood Wide Web* è la rete di funghi che sottoterra
+collega gli alberi di un bosco. Qui è anche la rete vera, quella del web.
+
+## Usarlo
+
+Pando si apre nel browser, a questo indirizzo:
+
+**https://raefsky.github.io/pando-wood-wide-web/**
+
+Non serve iscriversi e non serve installare niente. Se vuoi, puoi installarlo come un'app: in Chrome
+ed Edge dalle Impostazioni di Pando, in Safari sul Mac dal menu File con «Aggiungi al Dock», su iPad e
+iPhone con il tasto Condividi e «Aggiungi alla schermata Home». Installato, si apre in una finestra sua
+e funziona anche senza internet.
+
+## I tuoi dati
+
+I dati restano solo nel tuo browser, sul tuo computer. Non vanno su nessun server e nessuno li vede,
+nemmeno l'autore di Pando.
+
+Proprio per questo conviene farne ogni tanto una copia: dalle Impostazioni, «Esporta una copia» crea
+un file con la data nel nome. Con lo stesso file puoi riprendere i dati, anche su un altro computer.
+In Chrome ed Edge Pando può fare da solo una copia al giorno in una cartella che scegli tu.
+
+## Cosa sa fare
+
+- **Oggi**: fino a tre posti per le cose su cui vuoi concentrarti, scelti da te ogni giorno.
+- **Il bosco**: un albero per progetto, che cambia con le fasi (seme, germoglio, fusto, fiore, frutto).
+- **Focus**: guardi un ambito o un progetto alla volta, il resto si fa da parte.
+- **In arrivo**: le scadenze vicine, con le tappe intermedie, senza rosso.
+- **Sementeria**: le idee, come semi da piantare quando vuoi.
+- **Orme**: quello che è nato, cresciuto o è stato toccato negli ultimi giorni.
+
+Pando non fa classifiche, non conta i giorni persi e non ti rimprovera.
+
+## Cosa c'è in questo repository
+
+- `web/`: la pagina di Pando. È tutto quello che va sul sito.
+- `pando.py`, `promemoria.py`, `attivita.py`: una versione di Pando come app del Mac, con un piccolo
+  programma in Python che tiene i dati in un file e guarda le cartelle dei progetti. È ancora in prova.
+- `icona/`: i disegni dell'icona.
+- `.github/workflows/pagine.yml`: la pubblicazione automatica del sito a ogni cambiamento.
+
+Tutto è scritto con HTML, CSS e JavaScript semplici, e con la sola libreria standard di Python. Niente
+framework e niente servizi esterni.
+
+## Licenza
+
+Il codice e i disegni di Pando sono distribuiti con la licenza **PolyForm Noncommercial 1.0.0**
+(vedi `LICENSE`).
+
+**Si possono usare gratis** per scopi non commerciali: uso personale, studio, hobby, scuole e altri
+istituti educativi, enti di beneficenza, ricerca e pubblica amministrazione. Si può anche copiare,
+modificare e condividere, conservando la licenza e l'avviso di copyright.
+
+**Serve un accordo con l'autore** per usi commerciali, per esempio vendere Pando o includerlo in un
+prodotto o in un corso a pagamento. Per chiederlo, si apre una segnalazione (*Issue*) in questo
+repository.
+
+**Nome e icona.** La licenza riguarda il codice e i disegni, non il nome «Pando» né l'icona (la foglia
+di pioppo con la radice), che restano riservati all'autore. Chi distribuisce una versione modificata è
+libero di farlo, ma deve darle un nome e un'icona diversi, così che non possa essere scambiata per
+questa. Usare Pando, studiarlo e parlarne citandone il nome va sempre bene.
+
+© 2026 Roberto Lanza
