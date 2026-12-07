@@ -58,6 +58,9 @@ h1, h2, h3, .titolo-progetto, .numero-giorni {
   padding-bottom: 12px;
 }
 h1 { font-size: 58px; line-height: 1; margin: 0; letter-spacing: 0.01em; }
+/* La versione web, per ora, ha un nome suo: così sta accanto al Pando del Mac senza confondersi */
+.nome-web { display: none; }
+html.nel-browser .nome-web { display: inline; font-size: .36em; font-style: italic; color: var(--inchiostro-tenue); white-space: nowrap; }
 .motto { font-family: var(--serif); font-style: italic; font-size: 19px; margin: 4px 0 0; color: var(--inchiostro-tenue); }
 .testata-destra { text-align: right; }
 .sottofondo { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 6px; }

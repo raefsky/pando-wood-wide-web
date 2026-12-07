@@ -218,7 +218,10 @@ function scopriModo() {
     .catch(function () { sulMac = false; })
     .then(function () {
       document.documentElement.classList.toggle("nel-browser", !sulMac);
-      if (!sulMac) preparaApp();
+      if (!sulMac) {
+        document.title = "Pando Wood Wide Web"; // per ora un nome suo, accanto al Pando del Mac
+        preparaApp();
+      }
     });
 }
 
