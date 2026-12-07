@@ -2507,24 +2507,18 @@ function riprendiDaCopia(file) {
     var conta = function (n, uno, tanti) { return n === 1 ? "1 " + uno : n + " " + tanti; };
     var quanti = conta(copia.progetti.length, "progetto", "progetti") + ", " + conta(copia.scadenze.length, "scadenza", "scadenze");
     if (!sulMac) {
-      if (!confirm("Riprendo i dati dalla copia «" + file.name + "» (" + quanti + ")?\n\n" +
-        "Quelli di adesso non si perdono: prima li scarico in un file nella cartella Download.")) return;
+      // La conferma è un clic dentro Pando, non un confirm(): così il browser scarica subito
+      // la copia di sicurezza, senza fermarla a chiedere il permesso.
       var daParte = "pando-prima-del-ripristino-" + oggiISO() + ".json";
-      try {
-        scaricaTesto(localStorage.getItem(CHIAVE_DATI) || JSON.stringify(stato.dati), daParte);
-        var attuale = localStorage.getItem(CHIAVE_DATI);
-        copia.rev = (parseInt(revNelBrowser(), 10) || 0) + 1;
-        var nuovo = JSON.stringify(copia);
-        if (attuale !== null) localStorage.setItem(CHIAVE_PRIMA, attuale);
-        localStorage.setItem(CHIAVE_DATI, nuovo);
-        if (localStorage.getItem(CHIAVE_DATI) !== nuovo) throw new Error("il browser non ha tenuto i dati");
-      } catch (e) {
-        alert("Non sono riuscito a riprendere i dati (" + e.message + "). Quelli di prima sono ancora qui.");
-        return;
-      }
-      chiudiFinestra();
-      carica();
-      mostraAvviso("Ho ripreso i dati dalla copia. Quelli di prima sono nella cartella Download, nel file " + daParte + ".", null, null, "info");
+      apriFinestra(
+        "<h3>Riprendere i dati da una copia?</h3>" +
+        "<p>La copia «" + esc(file.name) + "» contiene " + esc(quanti.replace(", ", " e ")) + ".</p>" +
+        '<p class="aiuto">I dati di adesso non si perdono: prima li scarico nella cartella Download, nel file ' + esc(daParte) + ".</p>" +
+        '<div class="pulsanti"><span></span><div class="pulsanti-destra">' +
+        '<button type="submit" class="pulsante" value="annulla">Annulla</button>' +
+        '<button type="submit" class="pulsante principale" value="salva">Scarica e riprendi</button></div></div>',
+        function () { return riprendiNelBrowser(copia, daParte); }
+      );
       return;
     }
     if (!confirm("Riprendo i dati dalla copia «" + file.name + "» (" + quanti + ")?\n\n" +
@@ -2539,6 +2533,25 @@ function riprendiDaCopia(file) {
       })
       .catch(function () { alert("Il programma di Pando sembra spento."); });
   });
+}
+
+/* Nel browser: scarica i dati di adesso, poi mette al loro posto quelli della copia */
+function riprendiNelBrowser(copia, daParte) {
+  try {
+    scaricaTesto(localStorage.getItem(CHIAVE_DATI) || JSON.stringify(stato.dati), daParte);
+    var attuale = localStorage.getItem(CHIAVE_DATI);
+    copia.rev = (parseInt(revNelBrowser(), 10) || 0) + 1;
+    var nuovo = JSON.stringify(copia);
+    if (attuale !== null) localStorage.setItem(CHIAVE_PRIMA, attuale);
+    localStorage.setItem(CHIAVE_DATI, nuovo);
+    if (localStorage.getItem(CHIAVE_DATI) !== nuovo) throw new Error("il browser non ha tenuto i dati");
+  } catch (e) {
+    alert("Non sono riuscito a riprendere i dati (" + e.message + "). Quelli di prima sono ancora qui.");
+    return;
+  }
+  chiudiFinestra();
+  carica();
+  mostraAvviso("Ho ripreso i dati dalla copia. Quelli di prima sono nella cartella Download, nel file " + daParte + ".", null, null, "info");
 }
 
 /* La stessa prova di forma che fa il programma del Mac prima di salvare:
