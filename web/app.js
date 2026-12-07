@@ -148,10 +148,16 @@ function toccatoOra(p) { p.ultimaAttivita = oggiISO(); }
 
 /* L'ultima attività di un progetto: la più recente fra
    quella segnata qui nella pagina e le date di modifica delle sue cartelle sul Mac. */
+function attivitaDelPuntatore(x) {
+  if (x.tipo === "mac") return stato.attivita[x.indirizzo];
+  if (x.tipo === "cartella") return stato.attivita["cartella:" + x.id];
+  return null;
+}
+
 function ultimaAttivitaDi(p) {
   var ultima = p.ultimaAttivita || "";
   (p.puntatori || []).forEach(function (x) {
-    var a = x.tipo === "mac" && stato.attivita[x.indirizzo];
+    var a = attivitaDelPuntatore(x);
     if (a && a.ultima && a.ultima.slice(0, 10) > ultima) ultima = a.ultima.slice(0, 10);
   });
   return ultima;
@@ -241,7 +247,8 @@ function installato() {
 function sezioneApp() {
   var testo;
   if (installato()) {
-    testo = '<p class="aiuto" style="margin-top:4px">Pando è installato come app su questo computer. Si apre anche senza internet.</p>';
+    testo = '<p class="aiuto" style="margin-top:4px">Pando è installato come app su questo computer. Si apre anche senza internet.</p>' +
+      '<p class="aiuto" style="margin:0 0 6px">Chrome ed Edge possono anche aprirlo quando accendi il computer: lo scegli nelle opzioni dell\'app, nella pagina chrome://apps o edge://apps.</p>';
   } else {
     testo = '<p class="aiuto" style="margin-top:4px">Puoi installare Pando come un\'app: si apre in una finestra sua, dal Dock o dal menu Start, e funziona anche senza internet. Così il browser tiene i tuoi dati più volentieri.</p>' +
       (invitoInstallazione
@@ -316,7 +323,12 @@ function carica() {
       if (sulMac) { caricaAttivita(); completaDallaPartenza(d); }
       if (ricolorati.length) salva();
       chiediDiTenereIDati();
-      ricordaLaCopia();
+      if (!sulMac) {
+        cennoScadenze();
+        ricordaLaCopia();
+        copiaAutomatica(false).then(function (esito) { if (esito === "permesso") avvisoPermessi(); });
+        leggiCartelleScelte().then(function (inAttesa) { if (inAttesa) avvisoPermessi(); });
+      }
       if (location.hash === "#copia") {
         history.replaceState(null, "", location.pathname);
         finestraImpostazioni();
@@ -383,6 +395,7 @@ function salvaNelBrowser() {
     if (localStorage.getItem(CHIAVE_DATI) !== testo) throw new Error("il browser non ha tenuto i dati");
     d.rev = rev;
     nascondiErrori();
+    copiaAutomatica(false);
   } catch (e) {
     mostraAvviso("Non sono riuscito a salvare nel browser (" + e.message + "). Le modifiche sono ancora qui nella pagina.", "Riprova", salva);
   }
@@ -914,7 +927,7 @@ function elencoOrme(senzaFocus) {
   stato.dati.progetti.forEach(function (p) {
     var ultima = "";
     (p.puntatori || []).forEach(function (x) {
-      var a = x.tipo === "mac" && stato.attivita[x.indirizzo];
+      var a = attivitaDelPuntatore(x);
       if (a && a.ultima && a.ultima.slice(0, 10) > ultima) ultima = a.ultima.slice(0, 10);
     });
     if (ultima) orme.push({ tipo: "toccato", data: ultima, testo: "file toccati in «" + p.nome + "»", progetto: p });
@@ -1669,6 +1682,7 @@ function disegnaSchedaProgetto(p) {
     b.onclick = function () {
       var azione = b.getAttribute("data-azione");
       if (azione === "finder") mostraNelFinder(punt);
+      if (azione === "permetti") permessoCartella("punt:" + punt.id, false, true).then(function () { leggiCartelleScelte(); });
       if (azione === "modifica") moduloPuntatore(p, punt);
     };
   });
@@ -1694,6 +1708,9 @@ function rigaPuntatore(x) {
     azioni = '<a class="link" href="' + esc(x.indirizzo) + '" target="_blank" rel="noopener noreferrer">apri</a>';
   } else if (x.tipo === "link") {
     azioni = ""; // un link che non inizia con http non si apre
+  } else if (x.tipo === "cartella") {
+    // Una cartella scelta nel browser: Pando ne guarda solo le date
+    azioni = sulMac ? "" : '<button type="button" class="link" data-azione="permetti" data-id="' + esc(x.id) + '" hidden>permetti</button>';
   } else if (!sulMac) {
     azioni = ""; // dal browser non si apre il Finder
   } else {
@@ -1701,7 +1718,7 @@ function rigaPuntatore(x) {
   }
   return '<li data-puntatore="' + esc(x.id) + '">' +
     '<div><span class="puntatore-nome">' + esc(nome) + "</span>" +
-    '<span class="didascalia puntatore-dove">' + (x.tipo === "link" ? "link, " : sulMac ? "sul Mac, " : "sul computer, ") + esc(x.indirizzo) + "</span>" +
+    '<span class="didascalia puntatore-dove">' + (x.tipo === "link" ? "link, " : x.tipo === "cartella" ? (sulMac ? "cartella scelta in un browser, " : "cartella scelta, ") : sulMac ? "sul Mac, " : "sul computer, ") + esc(x.indirizzo) + "</span>" +
     '<span class="didascalia puntatore-stato"></span></div>' +
     '<div class="puntatore-azioni">' + azioni +
     '<button type="button" class="link" data-azione="modifica" data-id="' + esc(x.id) + '">modifica</button></div></li>';
@@ -1709,7 +1726,7 @@ function rigaPuntatore(x) {
 
 /* Per i percorsi del Mac chiede al programma se esistono (solo la data, mai il contenuto) */
 function controllaPuntatori(puntatori) {
-  if (!sulMac) return;
+  if (!sulMac) { mostraStatoCartelle(puntatori); return; }
   puntatori.filter(function (x) { return x.tipo === "mac"; }).forEach(function (x) {
     fetch("/api/percorso?p=" + encodeURIComponent(x.indirizzo))
       .then(function (r) { return r.json(); })
@@ -1761,10 +1778,16 @@ function leggiIndirizzo(testo) {
 }
 
 function moduloPuntatore(p, x) {
+  if (x && x.tipo === "cartella") { moduloCartella(p, x); return; }
   var nuovo = !x;
   x = x || {};
+  var conCartella = nuovo && !sulMac && !!window.showDirectoryPicker;
   apriFinestra(
     "<h3>" + (nuovo ? "Dove sono i file" : "Modifica il puntatore") + "</h3>" +
+    (conCartella
+      ? '<p style="margin:0 0 6px"><button type="button" class="link" id="scegli-cartella">Scegli una cartella sul computer</button></p>' +
+        '<p class="aiuto">Pando ne guarda solo le date di modifica, per le Orme. Non apre i file e non li manda da nessuna parte. Oppure scrivi qui sotto un percorso o un link.</p>'
+      : "") +
     '<label class="campo"><span>Percorso sul Mac o link</span><input name="indirizzo" required value="' + esc(x.indirizzo) + '" placeholder="/Users/... oppure https://..."></label>' +
     '<p class="aiuto">Per copiare il percorso dal Finder: tasto destro sulla cartella, tieni premuto il tasto Opzione e scegli «Copia come nome percorso». Per un file nel cloud (kDrive, iCloud, Google Drive...) basta incollare il link.</p>' +
     '<label class="campo"><span>Nome da mostrare</span><input name="nome" value="' + esc(x.nome) + '" placeholder="facoltativo"></label>' +
@@ -1787,6 +1810,52 @@ function moduloPuntatore(p, x) {
   // Il bottone «Elimina» qui toglie solo il puntatore, non i file
   var b = $("modulo").querySelector('button[value="elimina"]');
   if (b) b.textContent = "Togli il puntatore";
+  if (conCartella) $("scegli-cartella").onclick = function () {
+    var nome = v("nome");
+    scegliCartellaPer(p, null, nome);
+  };
+}
+
+/* Una cartella scelta nel browser: si può dare un nome, sceglierla di nuovo o toglierla */
+function moduloCartella(p, x) {
+  var puoScegliere = !sulMac && !!window.showDirectoryPicker;
+  apriFinestra(
+    "<h3>Modifica il puntatore</h3>" +
+    '<p class="aiuto" style="margin-top:0">La cartella «' + esc(x.indirizzo) + '», scelta in un browser. Pando ne guarda solo le date di modifica.</p>' +
+    (puoScegliere ? '<p style="margin:0 0 8px"><button type="button" class="link" id="scegli-cartella">Scegli di nuovo la cartella</button></p>' : "") +
+    '<label class="campo"><span>Nome da mostrare</span><input name="nome" value="' + esc(x.nome) + '" placeholder="facoltativo"></label>' +
+    pulsanti(true),
+    function (azione) {
+      if (azione === "elimina") {
+        p.puntatori = (p.puntatori || []).filter(function (y) { return y.id !== x.id; });
+        togliCartella("punt:" + x.id);
+        delete stato.attivita["cartella:" + x.id];
+        salva(); disegna(); return true;
+      }
+      x.nome = v("nome");
+      salva(); disegna(); return true;
+    }
+  );
+  var b = $("modulo").querySelector('button[value="elimina"]');
+  if (b) b.textContent = "Togli il puntatore";
+  if (puoScegliere) $("scegli-cartella").onclick = function () { scegliCartellaPer(p, x, v("nome")); };
+}
+
+function scegliCartellaPer(p, x, nome) {
+  window.showDirectoryPicker({ id: "pando-progetti", mode: "read" }).then(function (cartella) {
+    p.puntatori = p.puntatori || [];
+    if (!x) { x = { id: nuovoId(), tipo: "cartella" }; p.puntatori.push(x); }
+    x.indirizzo = cartella.name;
+    x.nome = nome || x.nome || "";
+    return salvaCartella("punt:" + x.id, cartella).then(function () {
+      chiudiFinestra();
+      salva(); disegna();
+      leggiCartelleScelte();
+    });
+  }).catch(function (e) {
+    if (e && e.name === "AbortError") return; // hai chiuso la finestra senza scegliere
+    alert("Non sono riuscito a tenere questa cartella (" + (e && e.message) + ").");
+  });
 }
 
 /* --- Etichette delle fasi per questo progetto --- */
@@ -2251,6 +2320,7 @@ function sezioneCopia(imp, scelteCopia) {
     '<button type="button" class="link" id="riprendi">Riprendi i dati da una copia</button></p>' +
     '<input type="file" id="file-copia" accept=".json,application/json" hidden>' +
     '<p class="didascalia" id="stato-copia" style="margin:0 0 10px"></p>' +
+    (sulMac ? "" : sezioneCopiaAutomatica()) +
     '<label class="campo"><span>Ricordamelo</span><select name="copiaOgni">' + scelteCopia.map(function (c) {
       return '<option value="' + c[0] + '"' + (c[0] === +imp.copiaOgni ? " selected" : "") + ">" + c[1] + "</option>";
     }).join("") + "</select></label>"
@@ -2271,7 +2341,9 @@ function finestraImpostazioni() {
   var scelteCopia = [[14, "ogni due settimane"], [30, "ogni mese"], [90, "ogni tre mesi"], [0, "mai"]];
   apriFinestra(
     "<h3>Impostazioni</h3>" +
-    (sulMac ? partiDelMac(imp) : "") +
+    (sulMac ? partiDelMac(imp)
+      : '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="promemoria"' + (imp.promemoria ? " checked" : "") + "> ricordami le scadenze quando apro Pando</span></label></div>" +
+        '<p class="aiuto">Se una scadenza è oggi o domani, un cenno in cima alla pagina, una volta al giorno.</p>') +
     sezioneCopia(imp, scelteCopia) +
     '<h3 style="font-size:17px;margin-top:18px">Lettura</h3>' +
 
@@ -2294,10 +2366,8 @@ function finestraImpostazioni() {
         tavolozza: $("modulo").elements.tavolozza.value || "carta"
       });
       stato.dati.impostazioni.copiaOgni = parseInt(v("copiaOgni"), 10) || 0;
-      if (sulMac) Object.assign(stato.dati.impostazioni, {
-        promemoria: $("modulo").elements.promemoria.checked,
-        paginaOgniGiorno: $("modulo").elements.pagina.checked
-      });
+      if ($("modulo").elements.promemoria) stato.dati.impostazioni.promemoria = $("modulo").elements.promemoria.checked;
+      if (sulMac) stato.dati.impostazioni.paginaOgniGiorno = $("modulo").elements.pagina.checked;
       applicaTavolozza();
       applicaTestoGrande();
       disegnaSemeDelGiorno();
@@ -2326,6 +2396,7 @@ function finestraImpostazioni() {
       }).catch(function () {});
     };
     $("esporta").onclick = function () { esportaDalBrowser(); mostraStatoCopia(); };
+    collegaCopiaAutomatica();
     mostraStatoCopia();
     return; // il resto parla con il programma del Mac
   }
@@ -2470,7 +2541,7 @@ function datiValidi(d) {
   return d.progetti.every(function (p) {
     var punt = p.puntatori || [];
     return Array.isArray(punt) && punt.every(function (x) {
-      if (!oggetto(x) || (x.tipo !== "mac" && x.tipo !== "link")) return false;
+      if (!oggetto(x) || ["mac", "link", "cartella"].indexOf(x.tipo) === -1) return false;
       return x.tipo !== "link" || /^https?:\/\//i.test(String(x.indirizzo || ""));
     });
   });
@@ -2556,6 +2627,248 @@ function ricordaLaCopia() {
   }, "info");
 }
 
+/* ---------- Gli escamotage del browser ----------
+   Il browser non guarda le cartelle e non lavora a pagina chiusa. Allora:
+   - un cenno delle scadenze vicine quando apri Pando;
+   - una copia automatica al giorno in una cartella scelta da te (Chrome ed Edge);
+   - le Orme dei file da cartelle scelte a mano (Chrome ed Edge).
+   Le cartelle scelte restano in questo browser (IndexedDB), non nei dati: valgono solo qui. */
+
+function cennoScadenze() {
+  var d = stato.dati;
+  if (!d || (d.impostazioni && d.impostazioni.promemoria === false)) return;
+  var oggi = oggiISO();
+  try { if (localStorage.getItem("pando-cenno") === oggi) return; } catch (e) { return; }
+  var vicine = d.scadenze.filter(function (s) {
+    if (s.fatta || !s.data) return false;
+    var g = giorniDaOggi(s.data);
+    return g >= 0 && g <= 1;
+  }).sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; });
+  if (!vicine.length || !$("avviso").hidden) return;
+  var parti = vicine.slice(0, 2).map(function (s) {
+    return (giorniDaOggi(s.data) === 0 ? "oggi" : "domani") + " «" + s.titolo + "»";
+  });
+  try { localStorage.setItem("pando-cenno", oggi); } catch (e) { /* pazienza */ }
+  mostraAvviso("Da ricordare: " + parti.join(", ") + (vicine.length > 2 ? ", e qualcos'altro in arrivo." : "."), "Va bene", nascondiAvviso, "info");
+}
+
+/* La memoria delle cartelle scelte */
+function dbCartelle() {
+  return new Promise(function (ok, no) {
+    var r = indexedDB.open("pando-cartelle", 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore("cartelle"); };
+    r.onsuccess = function () { ok(r.result); };
+    r.onerror = function () { no(r.error); };
+  });
+}
+function operaCartelle(modo, fai) {
+  return dbCartelle().then(function (db) {
+    return new Promise(function (ok, no) {
+      var t = db.transaction("cartelle", modo);
+      var r = fai(t.objectStore("cartelle"));
+      t.oncomplete = function () { ok(r.result); };
+      t.onerror = function () { no(t.error); };
+    });
+  });
+}
+function leggiCartella(chiave) {
+  if (!window.indexedDB) return Promise.resolve(null);
+  return operaCartelle("readonly", function (o) { return o.get(chiave); }).catch(function () { return null; });
+}
+function salvaCartella(chiave, cartella) { return operaCartelle("readwrite", function (o) { return o.put(cartella, chiave); }); }
+function togliCartella(chiave) { return operaCartelle("readwrite", function (o) { return o.delete(chiave); }).catch(function () {}); }
+
+/* Il permesso del browser per una cartella. Chiederlo si può solo dopo un tuo clic. */
+function permessoCartella(chiave, scrittura, chiedi) {
+  return leggiCartella(chiave).then(function (c) {
+    if (!c || !c.queryPermission) return false;
+    var modo = { mode: scrittura ? "readwrite" : "read" };
+    return c.queryPermission(modo).then(function (s) {
+      if (s === "granted") return true;
+      if (!chiedi) return false;
+      return c.requestPermission(modo).then(function (x) { return x === "granted"; });
+    });
+  }).catch(function () { return false; });
+}
+
+/* --- La copia automatica: una al giorno, una per giorno della settimana, così ne restano sette --- */
+var NOMI_GIORNI = ["domenica", "lunedi", "martedi", "mercoledi", "giovedi", "venerdi", "sabato"];
+
+function copiaAutomatica(chiedi) {
+  if (sulMac || !window.showDirectoryPicker || !stato.dati) return Promise.resolve("nessuna");
+  var oggi = oggiISO();
+  if (!chiedi && statoCopie().ultimaAutomatica === oggi) return Promise.resolve("gia");
+  return leggiCartella("copie").then(function (cartella) {
+    if (!cartella) return "nessuna";
+    return permessoCartella("copie", true, chiedi).then(function (ok) {
+      if (!ok) return "permesso";
+      var nome = "pando-copia-" + NOMI_GIORNI[new Date().getDay()] + ".json";
+      var testo = localStorage.getItem(CHIAVE_DATI) || JSON.stringify(stato.dati);
+      return cartella.getFileHandle(nome, { create: true })
+        .then(function (f) { return f.createWritable(); })
+        .then(function (w) { return w.write(testo).then(function () { return w.close(); }); })
+        .then(function () {
+          cambiaStatoCopie({ ultimaAutomatica: oggi, ultimaEsportazione: oggi });
+          return "fatta";
+        });
+    });
+  }).catch(function () { return "errore"; });
+}
+
+function sezioneCopiaAutomatica() {
+  if (!window.showDirectoryPicker) {
+    return '<p class="aiuto" style="margin:4px 0 8px">In Chrome ed Edge Pando può anche fare da solo una copia al giorno, in una cartella che scegli tu.</p>';
+  }
+  return '<p style="margin:10px 0 2px">Copia automatica</p>' +
+    '<p class="aiuto" style="margin:0 0 4px">Scegli una cartella, per esempio una del cloud, e Pando ci salva da solo una copia al giorno. Ne tiene sette, una per ogni giorno della settimana, e le rinnova.</p>' +
+    '<p class="didascalia" id="stato-auto" style="margin:0 0 4px"></p>' +
+    '<p style="display:flex;gap:18px;flex-wrap:wrap;margin:0 0 8px"><button type="button" class="link" id="scegli-copie">Scegli la cartella</button>' +
+    '<button type="button" class="link" id="permetti-copie" hidden>Permetti</button>' +
+    '<button type="button" class="link" id="smetti-copie" hidden>Smetti</button></p>';
+}
+
+function collegaCopiaAutomatica() {
+  if (!$("scegli-copie")) return;
+  function aggiorna() {
+    leggiCartella("copie").then(function (c) {
+      if (!$("stato-auto")) return;
+      if (!c) {
+        $("stato-auto").textContent = "";
+        $("scegli-copie").textContent = "Scegli la cartella";
+        $("smetti-copie").hidden = true; $("permetti-copie").hidden = true;
+        return;
+      }
+      $("scegli-copie").textContent = "Cambia cartella";
+      $("smetti-copie").hidden = false;
+      permessoCartella("copie", true, false).then(function (ok) {
+        var ultima = statoCopie().ultimaAutomatica;
+        $("permetti-copie").hidden = ok;
+        $("stato-auto").textContent = "Cartella «" + c.name + "». " + (ok
+          ? (ultima ? "Ultima copia automatica: " + testoTempoFa(ultima) + "." : "")
+          : "Il browser aspetta il tuo permesso per scriverci.");
+      });
+    });
+  }
+  aggiorna();
+  $("scegli-copie").onclick = function () {
+    window.showDirectoryPicker({ id: "pando-copie", mode: "readwrite", startIn: "documents" })
+      .then(function (c) { return salvaCartella("copie", c); })
+      .then(function () { return copiaAutomatica(true); })
+      .then(function () { aggiorna(); mostraStatoCopia(); })
+      .catch(function (e) { if (!e || e.name !== "AbortError") alert("Non sono riuscito a usare questa cartella."); });
+  };
+  $("permetti-copie").onclick = function () {
+    copiaAutomatica(true).then(function () { aggiorna(); mostraStatoCopia(); });
+  };
+  $("smetti-copie").onclick = function () {
+    togliCartella("copie").then(aggiorna);
+  };
+}
+
+/* --- Le Orme dei file da cartelle scelte nel browser ---
+   Come sul Mac: solo le date di modifica, salta i file nascosti, si ferma se la cartella è enorme. */
+function isoConOra(ms) {
+  var d = new Date(ms);
+  var due = function (n) { return (n < 10 ? "0" : "") + n; };
+  return isoDa(d) + "T" + due(d.getHours()) + ":" + due(d.getMinutes());
+}
+
+async function ultimaModificaCartella(cartella) {
+  var piuRecente = 0, viste = 0, inizio = Date.now(), parziale = false;
+  var daVedere = [[cartella, 0]];
+  while (daVedere.length) {
+    var corrente = daVedere.pop();
+    try {
+      for await (var voce of corrente[0].values()) {
+        if (voce.name.charAt(0) === ".") continue;
+        viste += 1;
+        if (viste > 20000 || Date.now() - inizio > 4000) { parziale = true; daVedere = []; break; }
+        if (voce.kind === "file") {
+          try { var f = await voce.getFile(); if (f.lastModified > piuRecente) piuRecente = f.lastModified; } catch (e) { /* si salta */ }
+        } else if (corrente[1] < 12) {
+          daVedere.push([voce, corrente[1] + 1]);
+        }
+      }
+    } catch (e) { /* una sottocartella che non si legge: si va avanti */ }
+  }
+  piuRecente = Math.min(piuRecente, Date.now()); // una data nel futuro non conta
+  return { stato: parziale ? "parziale" : "ok", ultima: piuRecente ? isoConOra(piuRecente) : null };
+}
+
+/* Legge le date di tutte le cartelle scelte. Restituisce true se qualcuna aspetta il permesso. */
+var inLettura = false;
+function leggiCartelleScelte() {
+  if (sulMac || !stato.dati || !window.showDirectoryPicker || inLettura) return Promise.resolve(false);
+  var cartelle = [];
+  stato.dati.progetti.forEach(function (p) {
+    (p.puntatori || []).forEach(function (x) { if (x.tipo === "cartella") cartelle.push(x); });
+  });
+  if (!cartelle.length) return Promise.resolve(false);
+  inLettura = true;
+  var prima = JSON.stringify(stato.attivita);
+  var inAttesa = false;
+  return cartelle.reduce(function (catena, x) {
+    return catena.then(function () {
+      var chiave = "cartella:" + x.id;
+      return leggiCartella("punt:" + x.id).then(function (c) {
+        if (!c) { stato.attivita[chiave] = { stato: "altrove", ultima: null }; return; }
+        return permessoCartella("punt:" + x.id, false, false).then(function (ok) {
+          if (!ok) { inAttesa = true; stato.attivita[chiave] = { stato: "attesa", ultima: null }; return; }
+          return ultimaModificaCartella(c).then(function (a) { stato.attivita[chiave] = a; });
+        });
+      });
+    });
+  }, Promise.resolve()).then(function () {
+    inLettura = false;
+    if (JSON.stringify(stato.attivita) !== prima) ridisegnaSeLibero();
+    return inAttesa;
+  }, function () { inLettura = false; return inAttesa; });
+}
+
+function ridisegnaSeLibero() {
+  if ($("finestra").open) return;
+  var attivo = document.activeElement;
+  if (attivo && (attivo.tagName === "INPUT" || attivo.tagName === "TEXTAREA")) return;
+  disegna();
+}
+
+function mostraStatoCartelle(puntatori) {
+  puntatori.filter(function (x) { return x.tipo === "cartella"; }).forEach(function (x) {
+    var riga = document.querySelector('[data-puntatore="' + CSS.escape(String(x.id)) + '"]');
+    if (!riga) return;
+    var a = stato.attivita["cartella:" + x.id];
+    var testo = "";
+    if (!window.showDirectoryPicker) testo = "questo browser non sa guardare le cartelle: le Orme dei file vanno in Chrome o in Edge";
+    else if (a && a.stato === "altrove") testo = "scelta in un altro browser o computer: per vederla qui, modifica e scegli di nuovo la cartella";
+    else if (a && a.stato === "attesa") testo = "il browser aspetta il tuo permesso per guardarla";
+    else testo = testoAttivitaPuntatore(a);
+    riga.querySelector(".puntatore-stato").textContent = testo;
+    var b = riga.querySelector('[data-azione="permetti"]');
+    if (b) b.hidden = !(a && a.stato === "attesa");
+  });
+}
+
+/* Un avviso solo, una volta al giorno, se una cartella aspetta il tuo permesso */
+function avvisoPermessi() {
+  var oggi = oggiISO();
+  try { if (localStorage.getItem("pando-permessi") === oggi) return; } catch (e) { return; }
+  if (!$("avviso").hidden) return;
+  try { localStorage.setItem("pando-permessi", oggi); } catch (e) { /* pazienza */ }
+  mostraAvviso("Il browser aspetta il tuo permesso per le cartelle che hai scelto (le copie e le Orme dei file).", "Permetti", function () {
+    nascondiAvviso();
+    var chiavi = ["copie"];
+    stato.dati.progetti.forEach(function (p) {
+      (p.puntatori || []).forEach(function (x) { if (x.tipo === "cartella") chiavi.push("punt:" + x.id); });
+    });
+    chiavi.reduce(function (catena, k) {
+      return catena.then(function () { return permessoCartella(k, k === "copie", true); });
+    }, Promise.resolve()).then(function () {
+      copiaAutomatica(false);
+      leggiCartelleScelte();
+    });
+  }, "info");
+}
+
 /* ---------- Avvio ---------- */
 
 $("nuovo-progetto").onclick = function () { moduloProgetto(null); };
@@ -2584,6 +2897,7 @@ document.addEventListener("visibilitychange", function () { if (!document.hidden
 // Se un promemoria sposta una scadenza, la pagina aperta si aggiorna da sola
 setInterval(controllaRevisione, 20000);
 setInterval(caricaAttivita, 20000);
+setInterval(function () { leggiCartelleScelte(); }, 5 * 60 * 1000); // nel browser le cartelle si guardano più di rado
 
 // Se un'altra finestra salva nel browser, questa se ne accorge subito
 window.addEventListener("storage", function (e) { if (!sulMac && e.key === CHIAVE_DATI) controllaRevisione(); });
