@@ -832,7 +832,7 @@ def testo_applescript(t):
 
 
 FILE_DA_METTERE = ["pando.py", "promemoria.py", "attivita.py", "web/partenza-esempio.json",
-                   "web/index.html", "web/app.js", "web/stile.css", "web/tavola.js",
+                   "web/index.html", "web/app.js", "web/stile.css", "web/tavola.js", "web/guida.js",
                    "web/prima.js", "web/sottofondo.js", "web/manifest.webmanifest",
                    "web/icone/pando-32.png", "web/icone/pando-192.png", "web/icone/pando-512.png",
                    "web/icone/pando-maschera-512.png", "web/icone/apple-touch-icon.png"]
