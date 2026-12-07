@@ -18,6 +18,10 @@ ed Edge dalle Impostazioni di Pando, in Safari sul Mac dal menu File con «Aggiu
 iPhone con il tasto Condividi e «Aggiungi alla schermata Home». Installato, si apre in una finestra sua
 e funziona anche senza internet.
 
+Per toglierlo, esporta prima una copia dei dati (vedi sotto). Poi in Chrome ed Edge lo disinstalli dal
+menu con i tre puntini della sua finestra, in Safari sul Mac trascini «Pando WWW» nel Cestino dalla
+cartella Applicazioni della tua cartella Inizio, su iPad e iPhone tieni premuta l'icona e la elimini.
+
 ## I tuoi dati
 
 I dati restano solo nel tuo browser, sul tuo computer. Non vanno su nessun server e nessuno li vede,

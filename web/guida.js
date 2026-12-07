@@ -109,10 +109,11 @@ var GUIDA = [
   {
     id: "app",
     icona: "ambito-app",
-    titolo: "Pando come app, e sul Mac",
-    breve: "Puoi installarlo come un'app. Per il Mac esiste anche una versione con un piccolo programma.",
+    titolo: "Installare Pando, toglierlo, e sul Mac",
+    breve: "Puoi installarlo come un'app e toglierlo quando vuoi. Per il Mac esiste anche una versione con un piccolo programma.",
     testo: [
       "Pando si apre in qualsiasi browser, ma installato si usa meglio. In Chrome ed Edge lo installi dalle Impostazioni di Pando. In Safari sul Mac usi il menu File e «Aggiungi al Dock». Su iPad e iPhone tocchi il tasto Condividi e poi «Aggiungi alla schermata Home». Installato, si apre in una finestra sua e funziona anche senza internet.",
+      "Se un giorno vuoi toglierlo, prima esporta una copia dei dati dalle Impostazioni. Poi, in Chrome e in Edge, apri Pando installato, scegli il menu con i tre puntini in alto a destra e disinstallalo. Lo trovi anche nella pagina chrome://apps o edge://apps. Il browser ti chiede se cancellare anche i dati: dì di sì solo se li vuoi davvero cancellare. In Safari sul Mac trascini Pando WWW nel Cestino, dalla cartella Applicazioni della tua cartella Inizio. Su iPad e iPhone tieni premuta l'icona e scegli di eliminarla. In Safari i dati dell'app installata se ne vanno insieme all'app.",
       "Se usi Safari, installarlo conta ancora di più. Safari può cancellare i dati dei siti che non apri per una settimana, ma non quelli delle app installate.",
       "Chrome ed Edge possono anche aprire Pando quando accendi il computer. Lo scegli nelle opzioni dell'app, dalla pagina chrome://apps o edge://apps.",
       "Nelle Impostazioni trovi anche il testo grande e cinque tavolozze di colori presi dalla natura. In alto a destra c'è il sottofondo, un vento leggero con poche note, da accendere se ti aiuta a concentrarti.",
