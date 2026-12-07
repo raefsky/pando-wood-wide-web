@@ -285,10 +285,12 @@ function prendiDati() {
       .then(function (r) { return r.ok ? r.json() : {}; })
       .catch(function () { return {}; })
       .then(function (p) {
-        var nuovi = { versione: 1, rev: 0, ambiti: Array.isArray(p.ambiti) ? p.ambiti : [],
+        // Per ora i soli ambiti proposti: alla prima apertura ognuno sceglie i suoi
+        var nuovi = { versione: 1, rev: 0, ambiti: ambitiProposti(p.ambiti),
           progetti: [], scadenze: [], nati: [], idee: [] };
         if (Array.isArray(p.tipi)) nuovi.tipi = p.tipi;
         localStorage.setItem(CHIAVE_DATI, JSON.stringify(nuovi));
+        try { localStorage.setItem(CHIAVE_SCELTA_AMBITI, "da fare"); } catch (e) { /* va bene lo stesso */ }
         return nuovi;
       });
   });
@@ -326,7 +328,8 @@ function carica() {
       if (sulMac) { caricaAttivita(); completaDallaPartenza(d); }
       if (ricolorati.length) salva();
       chiediDiTenereIDati();
-      benvenuto();
+      if (serveSceltaAmbiti(d)) sceltaAmbiti(benvenuto);
+      else benvenuto();
       if (!sulMac) {
         cennoScadenze();
         ricordaLaCopia();
@@ -2916,6 +2919,86 @@ function disegnaGuida() {
 }
 
 /* La prima volta, poche parole di benvenuto con la strada per la guida */
+/* ---------- La scelta degli ambiti, alla prima apertura ---------- */
+
+var CHIAVE_SCELTA_AMBITI = "pando-scelta-ambiti";
+var AMBITI_DI_UNA_VOLTA = ["a1", "a2", "a3", "a4"]; // la partenza di prima del 2026-12-07
+
+/* Gli ambiti spuntati in partenza, senza il segno «proposto» */
+function ambitiProposti(elenco) {
+  if (!Array.isArray(elenco)) return [];
+  var proposti = elenco.filter(function (a) { return a && a.proposto; });
+  return (proposti.length ? proposti : elenco).map(senzaProposto);
+}
+
+function senzaProposto(a) {
+  var copia = JSON.parse(JSON.stringify(a));
+  delete copia.proposto;
+  return copia;
+}
+
+/* La scelta si propone solo nel browser, a un Pando ancora vuoto, una volta sola.
+   Vale anche per chi aveva aperto Pando prima della lista nuova senza scriverci niente. */
+function serveSceltaAmbiti(d) {
+  if (sulMac) return false;
+  if (d.progetti.length || d.scadenze.length || d.idee.length || d.nati.length) return false;
+  var segno;
+  try { segno = localStorage.getItem(CHIAVE_SCELTA_AMBITI); } catch (e) { return false; }
+  if (segno === "da fare") return true;
+  if (segno) return false;
+  return d.ambiti.length > 0 && d.ambiti.every(function (a) { return AMBITI_DI_UNA_VOLTA.indexOf(a.id) !== -1; });
+}
+
+/* Ogni ambito tiene il suo colore se è ancora libero, altrimenti prende il primo libero.
+   Quando i colori finiscono, si ricomincia. */
+function coloriDiversi(ambiti) {
+  var usati = [];
+  return ambiti.map(function (a) {
+    var liberi = COLORI.map(function (c) { return c[0]; }).filter(function (c) { return usati.indexOf(c) === -1; });
+    if (!liberi.length) { usati = []; liberi = COLORI.map(function (c) { return c[0]; }); }
+    if (liberi.indexOf(a.colore) === -1) a.colore = liberi[0];
+    usati.push(a.colore);
+    return a;
+  });
+}
+
+function sceltaAmbiti(poi) {
+  try { localStorage.setItem(CHIAVE_SCELTA_AMBITI, oggiISO()); } catch (e) { /* va bene lo stesso */ }
+  fetch("partenza-esempio.json", { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .catch(function () { return null; })
+    .then(function (p) {
+      if (!p || !Array.isArray(p.ambiti) || !p.ambiti.length) { poi(); return; }
+      var d = stato.dati;
+      var gia = d.ambiti.map(function (a) { return a.id; });
+      var vecchi = d.ambiti.every(function (a) { return AMBITI_DI_UNA_VOLTA.indexOf(a.id) !== -1; });
+      var spuntato = function (a) { return vecchi ? !!a.proposto : gia.indexOf(a.id) !== -1; };
+      apriFinestra(
+        "<h3>Di cosa ti occupi?</h3>" +
+        '<p class="aiuto">Scegli gli ambiti che ti somigliano. Ognuno ha un colore e un\'icona, e dà ordine ai progetti e alle scadenze. ' +
+        "Puoi cambiarli, aggiungerne altri o toglierli quando vuoi, dalla pagina Ambiti.</p>" +
+        '<div class="scelta-icone scelta-ambiti">' + p.ambiti.map(function (a, i) {
+          return '<label><input type="checkbox" name="ambito" value="' + i + '"' + (spuntato(a) ? " checked" : "") + ">" +
+            '<svg class="icona-ambito" aria-hidden="true" style="--colore:' + esc(a.colore) + '"><use href="#ambito-' + esc(a.icona) + '"/></svg>' +
+            esc(a.nome) + "</label>";
+        }).join("") + "</div>" +
+        '<div class="pulsanti"><span></span><div class="pulsanti-destra">' +
+        '<button type="submit" class="pulsante principale" value="salva">Comincia</button></div></div>',
+        function () {
+          var scelti = Array.prototype.map.call($("modulo").querySelectorAll('input[name="ambito"]:checked'), function (x) {
+            return p.ambiti[+x.value];
+          });
+          if (!scelti.length) { alert("Scegline almeno uno. Potrai cambiarlo quando vuoi."); return false; }
+          d.ambiti = coloriDiversi(scelti.map(senzaProposto));
+          if (vecchi && Array.isArray(p.tipi)) d.tipi = JSON.parse(JSON.stringify(p.tipi));
+          salva(); disegna();
+        }
+      );
+      $("finestra").classList.add("larga");
+      $("finestra").addEventListener("close", function () { poi(); }, { once: true });
+    });
+}
+
 function benvenuto() {
   try {
     if (localStorage.getItem("pando-benvenuto")) return;

@@ -507,3 +507,9 @@ dialog.larga { width: min(860px, 94vw); }
 .tavolozza:has(input:checked) { background: var(--carta-scura); }
 .campione-tavolozza { display: inline-flex; border: 1px solid var(--linea); flex: none; }
 .campione-tavolozza i { width: 14px; height: 22px; }
+
+/* La scelta degli ambiti, alla prima apertura */
+.scelta-ambiti { margin: 12px 0 18px; }
+.scelta-ambiti label { width: 118px; line-height: 1.2; }
+.scelta-ambiti .icona-ambito { opacity: .45; }
+.scelta-ambiti input:checked + svg { color: var(--colore); opacity: 1; }

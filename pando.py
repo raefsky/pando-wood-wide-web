@@ -94,13 +94,20 @@ def partenza():
     return {"ambiti": []}
 
 
+def ambiti_proposti(ambiti):
+    """Dalla lista di partenza, quelli segnati come «proposto» (se ce ne sono), senza il segno.
+    Nel browser la lista intera si mostra alla prima apertura, e ognuno sceglie i suoi."""
+    proposti = [a for a in ambiti if isinstance(a, dict) and a.get("proposto")]
+    return [{k: v for k, v in a.items() if k != "proposto"} for a in (proposti or ambiti) if isinstance(a, dict)]
+
+
 def dati_iniziali():
     """Gli ambiti di partenza. Sono modificabili ed eliminabili tutti."""
     scelta = partenza()
     dati = {
         "versione": 1,
         "rev": 0,
-        "ambiti": scelta["ambiti"],
+        "ambiti": ambiti_proposti(scelta["ambiti"]),
         "progetti": [],
         "scadenze": [],
         "nati": [],

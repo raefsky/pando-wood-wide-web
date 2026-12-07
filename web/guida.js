@@ -28,9 +28,9 @@ var GUIDA = [
     testo: [
       "In cima alla pagina c'è il bosco. Ogni progetto è un pioppo, piantato nell'ordine in cui l'hai creato, e tutti partono dalla stessa radice. Se passi sopra un albero si colora con il colore del suo ambito. Con un clic apri il progetto.",
       "Le fasi sono cinque e seguono la crescita di una pianta. Il seme è un'idea appena piantata, ancora sotto terra. Il germoglio è un lavoro che comincia a prendere forma. Il fusto è la parte lunga, quella in cui si lavora di più. Il fiore arriva quando il risultato si vede. Il frutto è un lavoro concluso, che resta nel bosco con una chioma leggera.",
-      "Ogni tipo di progetto chiama le fasi a modo suo. Per una puntata di un podcast, per esempio, una fase può chiamarsi montaggio. Se le parole non ti tornano, nella scheda del progetto puoi cambiarle solo per quel progetto.",
+      "Ogni tipo di progetto chiama le fasi a modo suo. Per un orto, per esempio, le fasi si chiamano semina, germoglio, crescita, fioritura e raccolto. Se le parole non ti tornano, nella scheda del progetto puoi cambiarle solo per quel progetto.",
       "La fase si cambia dalla scheda del progetto, con un clic sull'icona giusta. Non c'è un ordine obbligato. A volte un lavoro torna indietro, e va bene così.",
-      "Sotto il bosco c'è la legenda, con un pallino colorato per ogni ambito. Gli ambiti sono le grandi aree del tuo lavoro. Quelli di partenza sono solo un esempio: da «Ambiti», in alto, li rinomini, li togli e ne crei di nuovi, con il nome, il colore e l'icona che preferisci."
+      "Sotto il bosco c'è la legenda, con un pallino colorato per ogni ambito. Gli ambiti sono le grandi aree del tuo lavoro. La prima volta che apri Pando scegli quelli che ti somigliano da una lista. Poi, da «Ambiti», in alto, li rinomini, li togli e ne crei di nuovi, con il nome, il colore e l'icona che preferisci."
     ]
   },
   {

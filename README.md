@@ -46,6 +46,10 @@ Pando non fa classifiche, non conta i giorni persi e non ti rimprovera.
 
 I progetti, le scadenze e le idee di queste immagini sono inventati, solo per esempio.
 
+**La prima apertura.** Scegli gli ambiti che ti somigliano, da una lista. Poi li cambi quando vuoi.
+
+![La scelta degli ambiti alla prima apertura](immagini/scelta.jpg)
+
 **La pagina principale.** In alto il bosco, poi Oggi, i progetti che crescono, le scadenze in arrivo e
 le orme degli ultimi giorni.
 
@@ -55,10 +59,10 @@ le orme degli ultimi giorni.
 
 ![La pagina di un progetto](immagini/progetto.jpg)
 
-**Il Focus su un ambito.** Si guarda solo la musica: gli altri alberi sbiadiscono e il resto si fa da
+**Il Focus su un ambito.** Si guarda solo l'orto: gli altri alberi sbiadiscono e il resto si fa da
 parte.
 
-![Il Focus sull'ambito Musica](immagini/focus.jpg)
+![Il Focus sull'ambito Orto e giardino](immagini/focus.jpg)
 
 **La Guida.** Racconta come funziona Pando e perché è nato.
 

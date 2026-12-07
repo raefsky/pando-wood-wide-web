@@ -1,16 +1,17 @@
 {
-  "_nota": "Gli ambiti e i tipi di progetto con cui Pando parte la prima volta. Per usarne di tuoi, copia questo file in personale/partenza.json e cambialo: quella cartella resta solo sul tuo Mac. Dopo il primo avvio tutto si cambia dalla pagina. Ogni ambito può avere i suoi tipi di data, ciascuno con le tappe da proporre prima (quanti giorni prima, cosa fare).",
+  "_nota": "Gli ambiti e i tipi di progetto con cui Pando parte la prima volta. Nel browser Pando mostra questa lista e ognuno sceglie i suoi; quelli con «proposto» sono già spuntati, e sul Mac sono quelli con cui si parte. Per usarne di tuoi sul Mac, copia questo file in personale/partenza.json e cambialo: quella cartella resta solo sul tuo Mac. Dopo il primo avvio tutto si cambia dalla pagina. Ogni ambito può avere i suoi tipi di data, ciascuno con le tappe da proporre prima (quanti giorni prima, cosa fare).",
   "ambiti": [
     {
-      "id": "a1",
-      "icona": "scuola",
-      "nome": "Scuola e studio",
-      "breve": "scuola",
-      "colore": "#5f7a52",
+      "id": "a-lavoro",
+      "icona": "lavoro",
+      "nome": "Lavoro",
+      "breve": "lavoro",
+      "colore": "#4f6170",
+      "proposto": true,
       "tipiData": [
         {
-          "id": "t-doc",
-          "nome": "documenti e burocrazia",
+          "id": "t-lavoro-1",
+          "nome": "consegna",
           "tappe": [
             {
               "giorniPrima": 7,
@@ -23,79 +24,201 @@
           ]
         },
         {
-          "id": "t-lez",
-          "nome": "preparazione delle lezioni",
+          "id": "t-lavoro-2",
+          "nome": "riunione",
           "tappe": [
             {
               "giorniPrima": 2,
-              "titolo": "preparare i materiali"
+              "titolo": "preparare gli appunti"
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "id": "a-casa",
+      "icona": "casa",
+      "nome": "Casa",
+      "breve": "casa",
+      "colore": "#8a5a3b",
+      "proposto": true,
+      "tipiData": [
         {
-          "id": "t-ver",
-          "nome": "verifiche e correzioni",
-          "tappe": [
-            {
-              "giorniPrima": 4,
-              "titolo": "preparare il testo della verifica"
-            }
-          ]
-        },
-        {
-          "id": "t-con",
-          "nome": "consigli e riunioni",
+          "id": "t-casa-1",
+          "nome": "visita o lavori",
           "tappe": [
             {
               "giorniPrima": 3,
-              "titolo": "controllare voti e note della classe"
+              "titolo": "sentire chi viene"
+            },
+            {
+              "giorniPrima": 1,
+              "titolo": "preparare gli spazi"
             }
           ]
         }
       ]
     },
     {
-      "id": "a2",
-      "icona": "podcast",
-      "nome": "Podcast",
-      "breve": "podcast",
-      "colore": "#4f6170",
+      "id": "a-studio",
+      "icona": "scuola",
+      "nome": "Studio e scuola",
+      "breve": "studio",
+      "colore": "#5f7a52",
+      "proposto": true,
       "tipiData": [
         {
-          "id": "t-pun",
-          "nome": "uscita di una puntata",
+          "id": "t-studio-1",
+          "nome": "esame o verifica",
           "tappe": [
             {
-              "giorniPrima": 4,
-              "titolo": "registrare"
+              "giorniPrima": 10,
+              "titolo": "cominciare il ripasso"
             },
             {
-              "giorniPrima": 2,
-              "titolo": "montare"
+              "giorniPrima": 3,
+              "titolo": "fare una prova"
             }
           ]
         },
         {
-          "id": "t-ospi",
-          "nome": "intervista",
+          "id": "t-studio-2",
+          "nome": "compito da consegnare",
           "tappe": [
             {
-              "giorniPrima": 2,
-              "titolo": "preparare le domande"
+              "giorniPrima": 4,
+              "titolo": "cominciare"
+            },
+            {
+              "giorniPrima": 1,
+              "titolo": "rileggere"
             }
           ]
         }
       ]
     },
     {
-      "id": "a3",
+      "id": "a-salute",
+      "icona": "salute",
+      "nome": "Salute e movimento",
+      "breve": "salute",
+      "colore": "#4d6a3c",
+      "proposto": true,
+      "tipiData": [
+        {
+          "id": "t-salute-1",
+          "nome": "visita",
+          "tappe": [
+            {
+              "giorniPrima": 2,
+              "titolo": "preparare le domande e i documenti"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-famiglia",
+      "icona": "famiglia",
+      "nome": "Famiglia",
+      "breve": "famiglia",
+      "colore": "#a07a2a",
+      "tipiData": [
+        {
+          "id": "t-famiglia-1",
+          "nome": "compleanno o festa",
+          "tappe": [
+            {
+              "giorniPrima": 7,
+              "titolo": "pensare al regalo"
+            },
+            {
+              "giorniPrima": 2,
+              "titolo": "organizzare"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-cucina",
+      "icona": "cucina",
+      "nome": "Cucina",
+      "breve": "cucina",
+      "colore": "#7a4f63",
+      "tipiData": []
+    },
+    {
+      "id": "a-orto",
+      "icona": "giardino",
+      "nome": "Orto e giardino",
+      "breve": "orto",
+      "colore": "#4d6a3c",
+      "tipiData": []
+    },
+    {
+      "id": "a-viaggi",
+      "icona": "viaggi",
+      "nome": "Viaggi",
+      "breve": "viaggi",
+      "colore": "#4f6170",
+      "tipiData": [
+        {
+          "id": "t-viaggi-1",
+          "nome": "partenza",
+          "tappe": [
+            {
+              "giorniPrima": 14,
+              "titolo": "controllare i documenti"
+            },
+            {
+              "giorniPrima": 1,
+              "titolo": "fare la valigia"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-lettura",
+      "icona": "lettura",
+      "nome": "Lettura",
+      "breve": "lettura",
+      "colore": "#5c5346",
+      "tipiData": []
+    },
+    {
+      "id": "a-scrittura",
+      "icona": "scrittura",
+      "nome": "Scrittura",
+      "breve": "scrittura",
+      "colore": "#5f7a52",
+      "tipiData": [
+        {
+          "id": "t-scrittura-1",
+          "nome": "consegna di un testo",
+          "tappe": [
+            {
+              "giorniPrima": 5,
+              "titolo": "finire la stesura"
+            },
+            {
+              "giorniPrima": 2,
+              "titolo": "rileggere"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-musica",
       "icona": "musica",
       "nome": "Musica",
       "breve": "musica",
       "colore": "#7a4f63",
       "tipiData": [
         {
-          "id": "t-conc",
+          "id": "t-musica-1",
           "nome": "concerto",
           "tappe": [
             {
@@ -107,107 +230,171 @@
               "titolo": "prova generale"
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "id": "a-arte",
+      "icona": "arte",
+      "nome": "Arte e disegno",
+      "breve": "arte",
+      "colore": "#6e6496",
+      "tipiData": []
+    },
+    {
+      "id": "a-foto",
+      "icona": "fotografia",
+      "nome": "Fotografia e video",
+      "breve": "foto e video",
+      "colore": "#5c5346",
+      "tipiData": []
+    },
+    {
+      "id": "a-faidate",
+      "icona": "artigianato",
+      "nome": "Fai da te e artigianato",
+      "breve": "fai da te",
+      "colore": "#8a5a3b",
+      "tipiData": []
+    },
+    {
+      "id": "a-app",
+      "icona": "app",
+      "nome": "App e siti",
+      "breve": "app e siti",
+      "colore": "#a07a2a",
+      "tipiData": []
+    },
+    {
+      "id": "a-podcast",
+      "icona": "podcast",
+      "nome": "Podcast",
+      "breve": "podcast",
+      "colore": "#4f6170",
+      "tipiData": [
         {
-          "id": "t-cons",
-          "nome": "consegna",
+          "id": "t-podcast-1",
+          "nome": "uscita di una puntata",
           "tappe": [
             {
-              "giorniPrima": 5,
-              "titolo": "mix finale"
+              "giorniPrima": 4,
+              "titolo": "registrare"
+            },
+            {
+              "giorniPrima": 2,
+              "titolo": "montare"
             }
           ]
         }
       ]
     },
     {
-      "id": "a4",
-      "icona": "app",
-      "nome": "Piccoli progetti",
-      "breve": "progetti",
-      "colore": "#a07a2a",
+      "id": "a-conti",
+      "icona": "conti",
+      "nome": "Conti e documenti",
+      "breve": "conti",
+      "colore": "#5c5346",
       "tipiData": [
         {
-          "id": "t-app",
-          "nome": "appuntamento",
-          "tappe": []
-        },
-        {
-          "id": "t-cg",
-          "nome": "consegna",
+          "id": "t-conti-1",
+          "nome": "pagamento o pratica",
           "tappe": [
             {
               "giorniPrima": 7,
-              "titolo": "prima bozza"
-            },
-            {
-              "giorniPrima": 2,
-              "titolo": "rilettura"
-            }
-          ]
-        },
-        {
-          "id": "t-bur",
-          "nome": "burocrazia",
-          "tappe": [
-            {
-              "giorniPrima": 5,
-              "titolo": "raccogliere i documenti"
+              "titolo": "raccogliere le carte"
             }
           ]
         }
       ]
+    },
+    {
+      "id": "a-comunita",
+      "icona": "comunita",
+      "nome": "Comunità e volontariato",
+      "breve": "comunità",
+      "colore": "#6e6496",
+      "tipiData": []
     }
   ],
   "tipi": [
     {
-      "nome": "podcast",
+      "nome": "progetto",
       "etichette": [
-        "idea di puntata",
-        "ricerca e fonti",
-        "registrazione",
-        "montaggio",
-        "puntata uscita"
+        "idea",
+        "preparazione",
+        "realizzazione",
+        "rifinitura",
+        "finito"
       ]
     },
     {
-      "nome": "album",
+      "nome": "scrittura",
       "etichette": [
         "idea",
-        "provini",
-        "registrazione",
-        "mix e master",
+        "scaletta",
+        "stesura",
+        "revisione",
         "pubblicato"
       ]
     },
     {
-      "nome": "brano",
+      "nome": "studio",
+      "etichette": [
+        "argomento",
+        "studio",
+        "ripasso",
+        "prova",
+        "superato"
+      ]
+    },
+    {
+      "nome": "viaggio o evento",
+      "etichette": [
+        "idea",
+        "organizzazione",
+        "prenotazioni",
+        "il giorno",
+        "ricordi"
+      ]
+    },
+    {
+      "nome": "lavori in casa",
+      "etichette": [
+        "idea",
+        "preventivi",
+        "lavori",
+        "rifiniture",
+        "finito"
+      ]
+    },
+    {
+      "nome": "orto",
+      "etichette": [
+        "semina",
+        "germoglio",
+        "crescita",
+        "fioritura",
+        "raccolto"
+      ]
+    },
+    {
+      "nome": "musica o video",
       "etichette": [
         "idea",
         "provino",
-        "arrangiamento",
-        "mix",
+        "registrazione",
+        "montaggio",
         "pubblicato"
       ]
     },
     {
-      "nome": "app",
+      "nome": "app o sito",
       "etichette": [
         "idea",
         "prototipo",
         "sviluppo",
-        "rifinitura e prove",
-        "pubblicata"
-      ]
-    },
-    {
-      "nome": "scuola",
-      "etichette": [
-        "idea",
-        "preparazione",
-        "stesura",
-        "revisione",
-        "consegnato"
+        "prove",
+        "pubblicato"
       ]
     }
   ]
