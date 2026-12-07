@@ -196,7 +196,8 @@ def dati_validi(dati):
         if not isinstance(puntatori, list):
             return False
         for punt in puntatori:
-            if not isinstance(punt, dict) or punt.get("tipo") not in ("mac", "link"):
+            # «cartella»: scelta nella versione web, che ne guarda le date da sola
+            if not isinstance(punt, dict) or punt.get("tipo") not in ("mac", "link", "cartella"):
                 return False
             indirizzo = str(punt.get("indirizzo", ""))
             if punt["tipo"] == "link" and not re.match(r"^https?://", indirizzo, re.I):
