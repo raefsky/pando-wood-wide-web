@@ -2,7 +2,7 @@
    così Pando si apre anche senza internet.
    I tuoi dati non passano di qui: stanno nella memoria del browser, e non vanno da nessuna parte.
    Con internet si prende sempre la versione nuova dei file; senza, quella tenuta da parte. */
-var VERSIONE = "pando-7";
+var VERSIONE = "pando-9";
 var FILE = [
   "./", "index.html", "stile.css", "prima.js", "tavola.js", "guida.js", "app.js", "sottofondo.js",
   "partenza-esempio.json", "manifest.webmanifest",

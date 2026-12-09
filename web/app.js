@@ -487,7 +487,7 @@ function disegnaBosco() {
   firmaBosco = firma;
   var svg = $("tavola");
   // Senza progetti il cielo vuoto non serve: la tavola è più bassa
-  disegnaBoscoVivo(svg, alberi, { larghezza: 1280, altezza: alberi.length ? 250 : 200, carattere: "Didot, serif", dimensioneDidascalia: 17 });
+  disegnaBoscoVivo(svg, alberi, { larghezza: 1280, altezza: alberi.length ? 250 : 200, carattere: "Didot, serif", dimensioneDidascalia: 24 });
   svg.querySelectorAll(".albero").forEach(function (g) {
     var apri = function () { apriProgetto(g.getAttribute("data-id")); };
     g.addEventListener("click", apri);
@@ -500,12 +500,13 @@ function disegnaBosco() {
    Un clic sceglie cosa tenere in vista, un secondo clic torna a tutto. */
 function disegnaLegenda() {
   var voci = stato.dati.ambiti.map(function (a) { return ["ambito:" + a.id, nomeBreve(a), a.colore]; });
-  var tipi = [["creare", "creare"], ["sistemare", "sistemare"]];
+  var tipi = [["creare", "cose da creare"], ["sistemare", "cose da sistemare"]];
   var bottone = function (f) {
     return '<button type="button" class="voce-legenda' + (f[2] ? "" : " tipo-lavoro") + '" data-f="' + esc(f[0]) + '" aria-pressed="' + (f[0] === stato.focus) + '"' +
+      ' title="' + (f[0] === stato.focus ? "clicca di nuovo per vedere tutto" : "clicca per vedere solo questo") + '"' +
       (f[2] ? ' style="--colore:' + esc(f[2]) + '"><span class="pallino" aria-hidden="true"></span>' : ">") + esc(f[1]) + "</button>";
   };
-  $("legenda").innerHTML = (voci.length ? '<span class="fig" aria-hidden="true">Fig.</span>' + voci.map(bottone).join("") +
+  $("legenda").innerHTML = (voci.length ? '<span class="fig" aria-hidden="true">I tuoi ambiti:</span>' + voci.map(bottone).join("") +
     '<span class="stacco-legenda" aria-hidden="true"></span>' : "") + tipi.map(bottone).join("");
   $("legenda").querySelectorAll(".voce-legenda").forEach(function (b) {
     b.onclick = function () {
@@ -762,7 +763,7 @@ function disegnaSemi() {
   var semi = stato.dati.idee.filter(semeNelFocus).slice().reverse();
   $("semi").innerHTML = semi.length ? semi.map(function (i) {
     return '<li><svg class="ic piccola" aria-hidden="true"><use href="#seme"/></svg><span>' + esc(i.testo) + "</span></li>";
-  }).join("") : '<li class="vuoto">La sementeria non ha semi per questa scrivania.</li>';
+  }).join("") : '<li class="vuoto">Nessuna idea per quello che stai guardando.</li>';
 }
 
 function perNome(a, b) { return a.nome.localeCompare(b.nome, "it", { sensitivity: "base" }); }
@@ -803,7 +804,7 @@ function disegnaProgetti() {
   if (!vivi.length) {
     box.innerHTML = '<p class="vuoto">Nessun progetto in crescita. Aggiungine uno quando ti va.</p>';
   } else if (!visibili.length) {
-    box.innerHTML = '<p class="vuoto">Nessun progetto in crescita su questa scrivania.</p>';
+    box.innerHTML = '<p class="vuoto">Nessun progetto in corso per quello che stai guardando.</p>';
   } else {
     box.innerHTML = visibili.map(function (p) {
       var a = trovaAmbito(p.ambito);
@@ -831,7 +832,7 @@ function disegnaProgetti() {
   var zona = $("a-frutto");
   if (!frutti.length) { zona.innerHTML = ""; return; }
   zona.innerHTML = '<div class="a-frutto"><button type="button" class="link" id="mostra-frutti">' +
-    (stato.mostraFrutti ? "Nascondi i progetti a frutto" : "Progetti a frutto") + "</button>" +
+    (stato.mostraFrutti ? "Nascondi i progetti finiti" : "Progetti finiti, a frutto") + "</button>" +
     (stato.mostraFrutti ? "<ul>" + frutti.map(function (p) {
       return '<li><button type="button" class="link" data-id="' + esc(p.id) + '"><svg class="ic piccola"><use href="#frutto"/></svg>' + esc(p.nome) + "</button></li>";
     }).join("") + "</ul>" : "") + "</div>";
@@ -924,7 +925,7 @@ function disegnaScadenze() {
   var aperte = scadenzeAperte().filter(scadenzaNelFocus);
   var box = $("scadenze");
   if (!aperte.length) {
-    box.innerHTML = '<p class="vuoto">' + (inFocus() ? "Nessuna scadenza su questa scrivania." : "Nessuna scadenza in vista.") + "</p>";
+    box.innerHTML = '<p class="vuoto">' + (inFocus() ? "Nessuna scadenza per quello che stai guardando." : "Nessuna scadenza in vista.") + "</p>";
   } else {
     box.innerHTML = aperte.slice(0, SCADENZE_IN_VISTA).map(rigaScadenza).join("");
     collegaScadenze(box);
@@ -1010,7 +1011,7 @@ function disegnaNati() {
   var box = $("nati");
   $("cronologia-nati").hidden = !stato.dati.nati.length;
   if (!orme.length) {
-    box.innerHTML = '<p class="vuoto">' + (inFocus() ? "Ancora nessuna orma su questa scrivania." :
+    box.innerHTML = '<p class="vuoto">' + (inFocus() ? "Ancora nessuna orma per quello che stai guardando." :
       "Qui restano le orme di ciò che nasce e cresce.") + "</p>";
     return;
   }
@@ -1412,7 +1413,8 @@ function finestraIdee(legame) {
     (stato.dati.ambiti.length ? '<optgroup label="Un ambito">' + stato.dati.ambiti.map(function (a) { return scelta("a:" + a.id, a.nome); }).join("") + "</optgroup>" : "") +
     (vivi.length ? '<optgroup label="Un progetto">' + vivi.map(function (p) { return scelta("p:" + p.id, p.nome); }).join("") + "</optgroup>" : "");
   apriFinestra(
-    "<h3>Sementeria</h3>" +
+    "<h3>Sementeria · le tue idee</h3>" +
+    '<p class="aiuto" style="margin-top:0">Scrivi un\'idea, anche solo una riga. Quando vuoi, può diventare un progetto.</p>' +
     '<label class="campo"><span>Un seme, se ti va</span><textarea name="idea" placeholder="un\'idea, uno spunto, una cosa per il futuro"></textarea></label>' +
     '<label class="campo"><span>Legato a, se vuoi</span><select name="legame">' + opzioni + "</select></label>" +
     (idee.length ? '<ul class="elenco-finestra">' + idee.map(function (i) {
@@ -2907,6 +2909,9 @@ function avvisoPermessi() {
 
 /* ---------- La guida ----------
    I testi stanno in guida.js. Si apre con la voce «Guida» in alto (#guida). */
+/* Nella Guida le parole fra due trattini bassi, _così_, vanno in corsivo */
+function corsivo(html) { return html.replace(/_([^_]+)_/g, "<em>$1</em>"); }
+
 function disegnaGuida() {
   var vista = $("vista-guida");
   if (vista.getAttribute("data-pronta")) return; // il testo non cambia: si scrive una volta sola
@@ -2923,7 +2928,7 @@ function disegnaGuida() {
         (c.icona ? '<svg class="ic icona-guida" aria-hidden="true"><use href="#' + esc(c.icona) + '"/></svg>' : "") +
         "<span>" + esc(c.titolo) + "</span></h3>" +
         '<p class="in-breve">In breve: ' + esc(c.breve) + "</p>" +
-        c.testo.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
+        c.testo.map(function (t) { return "<p>" + corsivo(esc(t)) + "</p>"; }).join("") +
         (c.firma ? '<p class="firma-guida">' + esc(c.firma) + "</p>" : "") +
         "</section>";
     }).join("") +

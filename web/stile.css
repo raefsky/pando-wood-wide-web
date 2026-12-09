@@ -73,6 +73,7 @@ h1 { font-size: 58px; line-height: 1; margin: 0; letter-spacing: 0.01em; }
 .nome-web { display: none; }
 html.nel-browser .nome-web { display: inline; font-size: .36em; font-style: italic; color: var(--inchiostro-tenue); white-space: nowrap; }
 .motto { font-family: var(--serif); font-style: italic; font-size: 19px; margin: 4px 0 0; color: var(--inchiostro-tenue); }
+.testata > div:first-child { flex: 1 1 280px; min-width: 0; }
 .testata-destra { text-align: right; }
 .sottofondo { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 6px; }
 .sottofondo .link { font-size: 16px; }
@@ -86,6 +87,7 @@ html.nel-browser .nome-web { display: inline; font-size: .36em; font-style: ital
 @media (max-width: 760px) {
   .testata-destra { text-align: left; width: 100%; }
   .comandi { justify-content: flex-start; }
+  .sottofondo { justify-content: flex-start; }
 }
 
 /* Bottoni che sembrano link: niente pillole */
@@ -123,6 +125,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Oggi: la sezione principale, con più aria intorno */
 .oggi { margin: 40px 0 50px; }
 .oggi h2 { font-size: 40px; }
+.sotto-titolo { margin: -6px 0 10px; font-family: var(--serif); font-style: italic; font-size: 18px; color: var(--inchiostro-tenue); }
 .domanda-oggi { margin: 2px 0 18px; font-family: var(--serif); font-style: italic; font-size: 21px; color: var(--inchiostro-tenue); }
 .posti { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 @media (max-width: 760px) { .posti { grid-template-columns: 1fr; } }

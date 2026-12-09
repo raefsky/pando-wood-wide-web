@@ -219,29 +219,29 @@
 
 <!-- Focus: la fascia che dice su quale scrivania sei -->
 <div id="fascia-focus" class="fascia-focus" hidden>
-  <span>Scrivania: <b id="nome-focus"></b></span>
-  <button type="button" class="link" id="esci-focus">torna a tutto ×</button>
+  <span>Stai guardando solo <b id="nome-focus"></b></span>
+  <button type="button" class="link" id="esci-focus">mostra tutto ×</button>
 </div>
 
 <main class="foglio">
   <header class="testata">
     <div>
       <h1><a href="#" class="a-casa">Pando</a> <span class="nome-web">Wood Wide Web</span></h1>
-      <p class="motto">dalla stessa radice</p>
+      <p class="motto">i tuoi progetti, le idee e le scadenze, dalla stessa radice</p>
     </div>
     <div class="testata-destra">
       <p id="oggi" class="data-oggi"></p>
       <p id="seme-del-giorno" class="seme-del-giorno" hidden></p>
       <div class="comandi">
-        <button type="button" class="link" id="apri-cassetto"><svg class="ic piccola"><use href="#seme"/></svg>Sementeria</button>
-        <button type="button" class="link" id="apri-date-fisse">Date fisse</button>
+        <button type="button" class="link" id="apri-cassetto"><svg class="ic piccola"><use href="#seme"/></svg>Sementeria · idee</button>
+        <button type="button" class="link" id="apri-date-fisse">Date fisse · appuntamenti</button>
         <button type="button" class="link" id="apri-ambiti">Ambiti</button>
         <button type="button" class="link" id="apri-impostazioni">Impostazioni</button>
         <a class="link" href="#guida" id="apri-guida">Guida</a>
       </div>
       <div class="sottofondo">
         <input type="range" id="volume-sottofondo" min="0" max="100" step="5" aria-label="Volume del sottofondo" hidden>
-        <button type="button" class="link" id="sottofondo" aria-pressed="false" title="Il vento nel bosco e poche note, a volume basso">♪ sottofondo</button>
+        <button type="button" class="link" id="sottofondo" aria-pressed="false" title="Il vento nel bosco e poche note, a volume basso">♪ musica di sottofondo</button>
       </div>
     </div>
   </header>
@@ -264,6 +264,7 @@
         <h2 id="t-progetti">Sta crescendo<span class="tema-focus"></span></h2>
         <button type="button" class="link" id="nuovo-progetto">+ progetto</button>
       </div>
+      <p class="sotto-titolo">i tuoi progetti in corso</p>
       <div id="ordine-progetti" class="ordine" hidden></div>
       <div id="progetti" class="elenco-progetti"></div>
       <div id="a-frutto"></div>
@@ -275,6 +276,7 @@
           <h2 id="t-arrivo">In arrivo<span class="tema-focus"></span></h2>
           <button type="button" class="link" id="nuova-scadenza">+ scadenza</button>
         </div>
+        <p class="sotto-titolo">le prossime scadenze</p>
         <div id="scadenze" class="elenco-scadenze"></div>
         <button type="button" class="link vedi-tutto" id="vedi-tutto" hidden></button>
       </section>
@@ -284,6 +286,7 @@
           <h2 id="t-semi">Semi<span class="tema-focus"></span></h2>
           <button type="button" class="link" id="nuovo-seme">+ seme</button>
         </div>
+        <p class="sotto-titolo">le idee di questo ambito</p>
         <ul id="semi" class="elenco-semi"></ul>
       </section>
 
@@ -292,6 +295,7 @@
           <h2 id="t-nato">Orme<span class="tema-focus"></span></h2>
           <button type="button" class="link" id="nuovo-nato">+ aggiungi</button>
         </div>
+        <p class="sotto-titolo">cosa è successo di recente</p>
         <div id="nati" class="elenco-nati"></div>
         <button type="button" class="link vedi-tutto" id="cronologia-nati" hidden>tutta la cronologia</button>
       </section>

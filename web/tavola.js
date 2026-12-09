@@ -238,5 +238,5 @@ function disegnaBoscoVivo(svg, alberi, opzioni) {
   for (var q = 0; q < 34; q++) radichetta(g0.tra(inizio + 10, fine - 10), RIZOMA + 2, g0.tra(12, 26), Math.PI / 2 + g0.tra(-0.6, 0.6), 0.8, 0);
 
   var testo = el("text", { x: L / 2, y: A - 6, "text-anchor": "middle", fill: "currentColor", "font-style": "italic", "font-size": opzioni.dimensioneDidascalia || 16, "font-family": opzioni.carattere || "serif" });
-  testo.textContent = n ? "Populus tremuloides. Fusti diversi, una sola radice." : "La radice c'è già. Il bosco cresce con i tuoi progetti.";
+  testo.textContent = n ? "Ogni albero è un tuo progetto: fusti diversi, una sola radice." : "La radice c'è già. Il bosco cresce con i tuoi progetti.";
 }

@@ -188,7 +188,7 @@ var Sottofondo = (function () {
     var b = document.getElementById("sottofondo"), r = document.getElementById("volume-sottofondo");
     if (!b) return;
     b.setAttribute("aria-pressed", String(attivo));
-    b.textContent = attivo ? "♪ sottofondo acceso" : "♪ sottofondo";
+    b.textContent = attivo ? "♪ musica di sottofondo accesa" : "♪ musica di sottofondo";
     r.hidden = !attivo;
   }
 

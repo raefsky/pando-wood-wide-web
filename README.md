@@ -38,7 +38,7 @@ In Chrome ed Edge Pando può fare da solo una copia al giorno in una cartella ch
 - **Focus**: guardi un ambito o un progetto alla volta, il resto si fa da parte.
 - **In arrivo**: le scadenze vicine, con le tappe intermedie, senza rosso.
 - **Sementeria**: le idee, come semi da piantare quando vuoi.
-- **Orme**: quello che è nato, cresciuto o è stato toccato negli ultimi giorni.
+- **Orme**: quello che è nato, cresciuto o è stato aggiornato negli ultimi giorni.
 
 Pando non fa classifiche, non conta i giorni persi e non ti rimprovera.
 

@@ -27,10 +27,11 @@ var GUIDA = [
     breve: "Ogni progetto è un albero, e la sua forma dice a che punto è.",
     testo: [
       "In cima alla pagina c'è il bosco. Ogni progetto è un pioppo, piantato nell'ordine in cui l'hai creato, e tutti partono dalla stessa radice. Se passi sopra un albero si colora con il colore del suo ambito. Con un clic apri il progetto.",
+      "Perché proprio il pioppo? Il bosco di Pando, nello Utah, è fatto di pioppi tremuli, in latino _Populus tremuloides_. Sono decine di migliaia di fusti, ma sottoterra sono un'unica pianta con un'unica radice. Si chiamano tremuli perché le loro foglie tremano anche con un filo di vento. È l'immagine giusta per chi porta avanti tanti lavori diversi: in superficie sembrano alberi separati, ma crescono tutti dalla stessa radice, cioè da chi li fa crescere.",
       "Le fasi sono cinque e seguono la crescita di una pianta. Il seme è un'idea appena piantata, ancora sotto terra. Il germoglio è un lavoro che comincia a prendere forma. Il fusto è la parte lunga, quella in cui si lavora di più. Il fiore arriva quando il risultato si vede. Il frutto è un lavoro concluso, che resta nel bosco con una chioma leggera.",
       "Ogni tipo di progetto chiama le fasi a modo suo. Per un orto, per esempio, le fasi si chiamano semina, germoglio, crescita, fioritura e raccolto. Se le parole non ti tornano, nella scheda del progetto puoi cambiarle solo per quel progetto.",
       "La fase si cambia dalla scheda del progetto, con un clic sull'icona giusta. Non c'è un ordine obbligato. A volte un lavoro torna indietro, e va bene così.",
-      "Sotto il bosco c'è la legenda, con un pallino colorato per ogni ambito. Gli ambiti sono le grandi aree del tuo lavoro. La prima volta che apri Pando scegli quelli che ti somigliano da una lista. Poi, da «Ambiti», in alto, li rinomini, li togli e ne crei di nuovi, con il nome, il colore e l'icona che preferisci."
+      "Sotto il bosco, accanto a «I tuoi ambiti», c'è un pallino colorato per ogni ambito. Gli ambiti sono le grandi aree del tuo lavoro. La prima volta che apri Pando scegli quelli che ti somigliano da una lista. Poi, da «Ambiti», in alto, li rinomini, li togli e ne crei di nuovi, con il nome, il colore e l'icona che preferisci."
     ]
   },
   {
@@ -40,8 +41,8 @@ var GUIDA = [
     breve: "Ogni giorno scegli tu su cosa concentrarti, al massimo tre cose.",
     testo: [
       "La sezione Oggi ha tre posti. Ogni mattina sono vuoti e li riempi tu, se vuoi, con un progetto, un ambito o una scadenza. Nessuno te li propone e non c'è un ordine. Sono le cose a cui vuoi dare attenzione in quella giornata, e possono cambiare quando cambia la voglia.",
-      "Con «entra» su un posto, oppure con un clic su una voce della legenda, entri nel Focus. Il resto del bosco sbiadisce e le altre sezioni mostrano solo quello che riguarda la tua scelta. Una fascia in alto ricorda dove sei. Per uscire c'è «torna a tutto», oppure il tasto Esc.",
-      "Nella legenda ci sono anche due voci diverse dagli ambiti, creare e sistemare. Nella scheda di ogni progetto puoi segnare se è un lavoro in cui fai nascere qualcosa o uno in cui metti in ordine. Nelle giornate in cui hai voglia solo di una delle due cose, il Focus te le mostra tutte insieme, da qualsiasi ambito vengano.",
+      "Con «entra» su un posto, oppure con un clic su uno dei tuoi ambiti sotto il bosco, entri nel Focus. Il resto del bosco sbiadisce e le altre sezioni mostrano solo quello che riguarda la tua scelta. Una fascia in alto dice cosa stai guardando. Per uscire c'è «mostra tutto», oppure il tasto Esc.",
+      "Accanto agli ambiti ci sono anche due voci diverse, cose da creare e cose da sistemare. Nella scheda di ogni progetto puoi segnare se è un lavoro in cui fai nascere qualcosa o uno in cui metti in ordine. Nelle giornate in cui hai voglia solo di una delle due cose, il Focus te le mostra tutte insieme, da qualsiasi ambito vengano.",
       "Se ricarichi la pagina, il Focus resta. Vale però solo per quel giorno: la mattina dopo Pando riparte da tutto il bosco."
     ]
   },
@@ -54,7 +55,7 @@ var GUIDA = [
       "Con «+ progetto», nella sezione Sta crescendo, crei un progetto nuovo. Basta il nome. Se vuoi, scegli anche l'ambito, il tipo e la fase, e segni se è un lavoro da creare o da sistemare.",
       "Il campo più utile è il prossimo passo. È una cosa piccola e concreta da fare la prossima volta, come «montare l'intro» o «scrivere la prima strofa». Quando l'hai fatta, «fatto» la toglie e puoi scrivere quella dopo. Avere pronto il primo gesto rende più facile ricominciare, soprattutto dopo qualche giorno di pausa.",
       "Nella scheda del progetto ci sono anche le note e la sezione «Dove sono i file». Lì indichi dove stanno i materiali: un link a un file nel cloud, oppure una cartella del computer. Pando non apre, non sposta e non cancella mai i tuoi file. Delle cartelle guarda solo la data dell'ultima modifica, e così capisce da solo quando ci hai lavorato. Nella versione web questo funziona in Chrome e in Edge, con il bottone «Scegli una cartella sul computer».",
-      "Sotto ogni progetto leggi quando l'hai aggiornato l'ultima volta. È solo un'informazione, senza giudizio. I progetti arrivati al frutto escono dall'elenco ma restano nel bosco, e li ritrovi con «Progetti a frutto»."
+      "Sotto ogni progetto leggi quando l'hai aggiornato l'ultima volta. È solo un'informazione, senza giudizio. I progetti arrivati al frutto escono dall'elenco ma restano nel bosco, e li ritrovi con «Progetti finiti, a frutto»."
     ]
   },
   {
@@ -66,7 +67,7 @@ var GUIDA = [
       "La sezione In arrivo mostra le scadenze più vicine. Una scadenza ha una data e, se serve, un'ora, un ambito e un progetto collegato. Puoi anche scrivere a chi l'hai promessa. Sapere che qualcuno la aspetta aiuta a non lasciarla scivolare.",
       "Una scadenza può avere delle tappe che la precedono, per esempio preparare una bozza una settimana prima e rileggerla due giorni prima. Una consegna lunga divisa in tappe pesa meno, e si comincia prima senza accorgersene.",
       "Se una data cambia, la cambi e basta. Pando ti chiede una riga sul perché, solo se ti va. Lo spostamento resta scritto nella scadenza, per tua memoria, e non compare da nessun'altra parte.",
-      "Le date fisse sono quelle decise da altri, come riunioni, consegne e appuntamenti. Da «Date fisse», in alto, le inserisci tutte insieme per un ambito, oppure le prendi da un file del calendario (.ics) o da una tabella salvata come CSV. Ogni ambito può avere i suoi tipi di data, con le tappe da proporre ogni volta.",
+      "Le date fisse sono quelle decise da altri, come riunioni, consegne e appuntamenti. Da «Date fisse · appuntamenti», in alto, le inserisci tutte insieme per un ambito, oppure le prendi da un file del calendario (.ics) o da una tabella salvata come CSV. Ogni ambito può avere i suoi tipi di data, con le tappe da proporre ogni volta.",
       "Pando non legge da solo il tuo calendario, e non è una dimenticanza. Collegarlo vorrebbe dire dargli accesso a tutti i tuoi impegni, anche a quelli che con il lavoro non c'entrano. Così invece dentro Pando entra solo quello che scegli tu.",
       "Quando apri Pando, se una scadenza è oggi o domani, compare un cenno in cima alla pagina, una volta al giorno. Si spegne dalle Impostazioni. Con l'app del Mac i promemoria arrivano anche a pagina chiusa, in una finestrella che sparisce da sola."
     ]
@@ -116,7 +117,7 @@ var GUIDA = [
       "Se un giorno vuoi toglierlo, prima esporta una copia dei dati dalle Impostazioni. Poi, in Chrome e in Edge, apri Pando installato, scegli il menu con i tre puntini in alto a destra e disinstallalo. Lo trovi anche nella pagina chrome://apps o edge://apps. Il browser ti chiede se cancellare anche i dati: dì di sì solo se li vuoi davvero cancellare. In Safari sul Mac trascini Pando WWW nel Cestino, dalla cartella Applicazioni della tua cartella Inizio. Su iPad e iPhone tieni premuta l'icona e scegli di eliminarla. In Safari i dati dell'app installata se ne vanno insieme all'app.",
       "Se usi Safari, installarlo conta ancora di più. Safari può cancellare i dati dei siti che non apri per una settimana, ma non quelli delle app installate.",
       "Chrome ed Edge possono anche aprire Pando quando accendi il computer. Lo scegli nelle opzioni dell'app, dalla pagina chrome://apps o edge://apps.",
-      "Nelle Impostazioni trovi anche il testo grande e cinque tavolozze di colori presi dalla natura. In alto a destra c'è il sottofondo, un vento leggero con poche note, da accendere se ti aiuta a concentrarti.",
+      "Nelle Impostazioni trovi anche il testo grande e cinque tavolozze di colori presi dalla natura. In alto a destra c'è la musica di sottofondo, un vento leggero con poche note, da accendere se ti aiuta a concentrarti.",
       "Esiste anche una versione di Pando come app del Mac. Ha un piccolo programma che lavora in sottofondo: guarda da solo le cartelle dei progetti, manda i promemoria anche a pagina chiusa e può accendersi con il Mac. È ancora in prova, e il suo codice sta nello stesso posto di questa pagina, su GitHub."
     ]
   }
