@@ -518,3 +518,4 @@ dialog.larga { width: min(860px, 94vw); }
 .scelta-ambiti label { width: 118px; line-height: 1.2; }
 .scelta-ambiti .icona-ambito { opacity: .45; }
 .scelta-ambiti input:checked + svg { color: var(--colore); opacity: 1; }
+.primo-passo .aiuto a { color: var(--accento); }

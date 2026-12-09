@@ -40,6 +40,7 @@ var GUIDA = [
     titolo: "Oggi e il Focus",
     breve: "Ogni giorno scegli tu su cosa concentrarti, al massimo tre cose.",
     testo: [
+      "Quando Pando è ancora vuoto, al posto di Oggi trovi «Da dove cominciare», con tre pulsanti grandi: un progetto, un'idea o una scadenza. Basta la prima cosa scritta, e il riquadro lascia il posto a Oggi.",
       "La sezione Oggi ha tre posti. Ogni mattina sono vuoti e li riempi tu, se vuoi, con un progetto, un ambito o una scadenza. Nessuno te li propone e non c'è un ordine. Sono le cose a cui vuoi dare attenzione in quella giornata, e possono cambiare quando cambia la voglia.",
       "Con «entra» su un posto, oppure con un clic su uno dei tuoi ambiti sotto il bosco, entri nel Focus. Il resto del bosco sbiadisce e le altre sezioni mostrano solo quello che riguarda la tua scelta. Una fascia in alto dice cosa stai guardando. Per uscire c'è «mostra tutto», oppure il tasto Esc.",
       "Accanto agli ambiti ci sono anche due voci diverse, cose da creare e cose da sistemare. Nella scheda di ogni progetto puoi segnare se è un lavoro in cui fai nascere qualcosa o uno in cui metti in ordine. Nelle giornate in cui hai voglia solo di una delle due cose, il Focus te le mostra tutte insieme, da qualsiasi ambito vengano.",
@@ -113,7 +114,7 @@ var GUIDA = [
     titolo: "Installare Pando, toglierlo, e sul Mac",
     breve: "Puoi installarlo come un'app e toglierlo quando vuoi. Per il Mac esiste anche una versione con un piccolo programma.",
     testo: [
-      "Pando si apre in qualsiasi browser, ma installato si usa meglio. In Chrome ed Edge lo installi dalle Impostazioni di Pando. In Safari sul Mac usi il menu File e «Aggiungi al Dock». Su iPad e iPhone tocchi il tasto Condividi e poi «Aggiungi alla schermata Home». Installato, si apre in una finestra sua e funziona anche senza internet.",
+      "Pando si apre in qualsiasi browser, ma installato si usa meglio. In Chrome ed Edge lo installi dalle Impostazioni di Pando. In Safari sul Mac usi il menu File e «Aggiungi al Dock». Su iPad e iPhone tocchi il tasto Condividi e poi «Aggiungi alla schermata Home». Installato, si apre in una finestra sua e funziona anche senza internet. Dal giorno dopo il primo uso, Pando te lo propone una volta sola, con un avviso in alto.",
       "Se un giorno vuoi toglierlo, prima esporta una copia dei dati dalle Impostazioni. Poi, in Chrome e in Edge, apri Pando installato, scegli il menu con i tre puntini in alto a destra e disinstallalo. Lo trovi anche nella pagina chrome://apps o edge://apps. Il browser ti chiede se cancellare anche i dati: dì di sì solo se li vuoi davvero cancellare. In Safari sul Mac trascini Pando WWW nel Cestino, dalla cartella Applicazioni della tua cartella Inizio. Su iPad e iPhone tieni premuta l'icona e scegli di eliminarla. In Safari i dati dell'app installata se ne vanno insieme all'app.",
       "Se usi Safari, installarlo conta ancora di più. Safari può cancellare i dati dei siti che non apri per una settimana, ma non quelli delle app installate.",
       "Chrome ed Edge possono anche aprire Pando quando accendi il computer. Lo scegli nelle opzioni dell'app, dalla pagina chrome://apps o edge://apps.",

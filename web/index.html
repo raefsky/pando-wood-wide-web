@@ -251,7 +251,18 @@
   <!-- Le tue foreste: la legenda del bosco, un nome per ambito -->
   <nav class="legenda" id="legenda" aria-label="I tuoi ambiti, e il tipo di lavoro"></nav>
 
-  <section class="oggi" aria-labelledby="t-oggi">
+  <section class="oggi primo-passo" id="primo-passo" aria-labelledby="t-primo-passo" hidden>
+    <h2 id="t-primo-passo">Da dove cominciare</h2>
+    <p class="domanda-oggi">Pando è vuoto, ed è giusto così. Puoi cominciare da una di queste tre cose.</p>
+    <div class="posti">
+      <button type="button" class="posto posto-libero" id="primo-progetto"><span>+ Un progetto</span><small>una cosa che vuoi portare avanti, anche piccola</small></button>
+      <button type="button" class="posto posto-libero" id="prima-idea"><span>+ Un'idea</span><small>un pensiero da non perdere, nella Sementeria</small></button>
+      <button type="button" class="posto posto-libero" id="prima-scadenza"><span>+ Una scadenza</span><small>una data da ricordare</small></button>
+    </div>
+    <p class="aiuto" style="margin-top:14px">Se prima vuoi capire come funziona, c'è la <a href="#guida">Guida</a>.</p>
+  </section>
+
+  <section class="oggi" id="sezione-oggi" aria-labelledby="t-oggi">
     <h2 id="t-oggi">Oggi</h2>
     <p class="domanda-oggi">Su cosa vuoi concentrarti oggi?</p>
     <div id="posti" class="posti"></div>

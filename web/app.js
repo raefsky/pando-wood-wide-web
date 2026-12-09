@@ -250,6 +250,40 @@ function preparaApp() {
   });
 }
 
+/* Una volta sola, dal giorno dopo il primo uso: l'invito a installare Pando.
+   Solo dove si può e se non è già installato; mai sopra un altro avviso. */
+var CHIAVE_PRIMO_USO = "pando-primo-uso", CHIAVE_INVITO_APP = "pando-invito-app";
+function invitaAInstallare() {
+  if (sulMac || installato()) return;
+  var oggi = oggiISO();
+  try {
+    if (localStorage.getItem(CHIAVE_INVITO_APP)) return;
+    var primo = localStorage.getItem(CHIAVE_PRIMO_USO);
+    if (!primo) { localStorage.setItem(CHIAVE_PRIMO_USO, oggi); return; }
+    if (primo >= oggi) return;
+  } catch (e) { return; }
+  if (!$("avviso").hidden || $("finestra").open) return;
+  var ua = navigator.userAgent;
+  var ipad = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var safari = /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox|FxiOS|CriOS|EdgiOS/.test(ua);
+  if (invitoInstallazione) {
+    mostraAvviso("Puoi installare Pando come un'app: si apre in una finestra sua, funziona anche senza internet e il browser tiene i tuoi dati più volentieri.", "Installa", function () {
+      var invito = invitoInstallazione;
+      nascondiAvviso();
+      if (!invito) return;
+      invito.prompt();
+      invito.userChoice.then(function (scelta) { if (scelta.outcome === "accepted") invitoInstallazione = null; }).catch(function () {});
+    }, "info");
+  } else if (ipad) {
+    mostraAvviso("Puoi mettere Pando nella schermata Home, come un'app: tocca il tasto Condividi, poi «Aggiungi alla schermata Home».", null, null, "info");
+  } else if (safari) {
+    mostraAvviso("Puoi installare Pando come un'app: si apre in una finestra sua e il browser tiene i tuoi dati più volentieri. In Safari: menu File, poi «Aggiungi al Dock».", null, null, "info");
+  } else {
+    return; // qui non si può installare (Firefox), oppure il browser non lo offre: niente invito
+  }
+  try { localStorage.setItem(CHIAVE_INVITO_APP, oggi); } catch (e) { /* va bene lo stesso */ }
+}
+
 function installato() {
   return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
 }
@@ -337,6 +371,7 @@ function carica() {
       chiediDiTenereIDati();
       if (serveSceltaAmbiti(d)) sceltaAmbiti(benvenuto);
       else benvenuto();
+      if (!sulMac) setTimeout(invitaAInstallare, 3000); // Chrome ed Edge offrono l'installazione poco dopo l'apertura
       if (!sulMac) {
         cennoScadenze();
         ricordaLaCopia();
@@ -580,7 +615,13 @@ function descriviPosto(x) {
 }
 
 function disegnaOggi() {
+  var d = stato.dati;
   var posti = postiDiOggi();
+  // Pando vuoto: al posto di Oggi, da dove cominciare. Oggi torna quando c'è qualcosa da scegliere.
+  var vuoto = !d.progetti.length && !d.idee.length && !d.scadenze.length;
+  var daScegliere = posti.length || d.progetti.some(function (p) { return p.fase !== "frutto"; }) || scadenzeAperte().length;
+  $("primo-passo").hidden = !vuoto;
+  $("sezione-oggi").hidden = vuoto || !daScegliere;
   var box = $("posti");
   var html = posti.map(function (x, i) {
     var d = descriviPosto(x);
@@ -638,14 +679,14 @@ function apriScelta(posti) {
   var html = gruppo("Un progetto", progetti.map(function (p) {
       return opzione("progetto", p.id, '<svg class="ic piccola" aria-hidden="true"><use href="#' + esc(p.fase) + '"/></svg>' + esc(p.nome));
     })) +
-    gruppo("Un ambito intero", ambiti.map(function (a) {
+    gruppo("Un ambito, con tutto quello che contiene", ambiti.map(function (a) {
       return opzione("ambito", a.id, '<span class="pallino" aria-hidden="true"></span>' + esc(a.nome), a.colore);
     })) +
     gruppo("Una scadenza vicina", scadenze.map(function (sc) {
       return opzione("scadenza", sc.id, esc(sc.titolo) + ' <span class="quando-scelta">' + esc(testoGiorni(sc.data)) + "</span>");
     }));
   box.innerHTML = (html || '<p class="vuoto">Non c\'è ancora niente da scegliere: aggiungi un progetto o un ambito.</p>') +
-    '<button type="button" class="link piccolo" id="chiudi-scelta">lascia stare</button>';
+    '<button type="button" class="link piccolo" id="chiudi-scelta">chiudi</button>';
   box.hidden = false;
   box.querySelectorAll(".opzione-posto").forEach(function (b) {
     b.onclick = function () {
@@ -655,7 +696,7 @@ function apriScelta(posti) {
   });
   $("chiudi-scelta").onclick = function () { box.hidden = true; $("scegli-posto").focus(); };
   var primo = box.querySelector(".opzione-posto");
-  if (primo) primo.focus();
+  if (primo) primo.focus({ preventScroll: true }); // la pagina resta dov'è
 }
 
 /* ---------- Focus: la scrivania temporanea dedicata a un solo tema ---------- */
@@ -3039,6 +3080,9 @@ function benvenuto() {
 /* ---------- Avvio ---------- */
 
 $("nuovo-progetto").onclick = function () { moduloProgetto(null); };
+$("primo-progetto").onclick = function () { moduloProgetto(null); };
+$("prima-idea").onclick = function () { finestraIdee(); };
+$("prima-scadenza").onclick = function () { moduloScadenza(null); };
 $("nuova-scadenza").onclick = function () { moduloScadenza(null); };
 $("nuovo-nato").onclick = function () { moduloNato(null); };
 $("cronologia-nati").onclick = finestraCronologia;
