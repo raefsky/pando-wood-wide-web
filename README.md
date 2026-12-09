@@ -18,7 +18,7 @@ ed Edge dalle Impostazioni di Pando, in Safari sul Mac dal menu File con «Aggiu
 iPhone con il tasto Condividi e «Aggiungi alla schermata Home». Installato, si apre in una finestra sua
 e funziona anche senza internet.
 
-Per toglierlo, esporta prima una copia dei dati (vedi sotto). Poi in Chrome ed Edge lo disinstalli dal
+Per toglierlo, salva prima una copia dei dati (vedi sotto). Poi in Chrome ed Edge lo disinstalli dal
 menu con i tre puntini della sua finestra, in Safari sul Mac trascini «Pando WWW» nel Cestino dalla
 cartella Applicazioni della tua cartella Inizio, su iPad e iPhone tieni premuta l'icona e la elimini.
 
@@ -27,7 +27,7 @@ cartella Applicazioni della tua cartella Inizio, su iPad e iPhone tieni premuta 
 I dati restano solo nel tuo browser, sul tuo computer. Non vanno su nessun server e nessuno li vede,
 nemmeno l'autore di Pando.
 
-Proprio per questo conviene farne ogni tanto una copia: dalle Impostazioni, «Esporta una copia» crea
+Proprio per questo conviene farne ogni tanto una copia: dalle Impostazioni, «Salva una copia sul computer» crea
 un file con la data nel nome. Con lo stesso file puoi riprendere i dati, anche su un altro computer.
 In Chrome ed Edge Pando può fare da solo una copia al giorno in una cartella che scegli tu.
 
