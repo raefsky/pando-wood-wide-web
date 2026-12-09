@@ -53,9 +53,9 @@ var GUIDA = [
     titolo: "I progetti e il prossimo passo",
     breve: "Un progetto nasce con un nome. Il resto lo aggiungi solo se serve.",
     testo: [
-      "Con «+ progetto», nella sezione Sta crescendo, crei un progetto nuovo. Basta il nome. Se vuoi, scegli anche l'ambito, il tipo e la fase, e segni se è un lavoro da creare o da sistemare.",
+      "Con «+ progetto», nella sezione Sta crescendo, crei un progetto nuovo. Basta il nome; se vuoi, l'ambito e il primo passo. Il resto sta in «Altri dettagli», che si apre con un clic: il tipo, la fase, se è un lavoro da creare o da sistemare, le note.",
       "Il campo più utile è il prossimo passo. È una cosa piccola e concreta da fare la prossima volta, come «montare l'intro» o «scrivere la prima strofa». Quando l'hai fatta, «fatto» la toglie e puoi scrivere quella dopo. Avere pronto il primo gesto rende più facile ricominciare, soprattutto dopo qualche giorno di pausa.",
-      "Nella scheda del progetto ci sono anche le note e la sezione «Dove sono i file». Lì indichi dove stanno i materiali: un link a un file nel cloud, oppure una cartella del computer. Pando non apre, non sposta e non cancella mai i tuoi file. Delle cartelle guarda solo la data dell'ultima modifica, e così capisce da solo quando ci hai lavorato. Nella versione web questo funziona in Chrome e in Edge, con il bottone «Scegli una cartella sul computer».",
+      "Nella scheda del progetto ci sono anche le note, che si salvano da sole mentre scrivi: accanto al titolo compare «salvato». E c'è la sezione «Dove sono i file». Lì indichi dove stanno i materiali: un link a un file in uno spazio online, oppure una cartella del computer. Pando non apre, non sposta e non cancella mai i tuoi file. Delle cartelle guarda solo la data dell'ultima modifica, e così capisce da solo quando ci hai lavorato. Nella versione web questo funziona in Chrome e in Edge, con il bottone «Scegli una cartella sul computer».",
       "Sotto ogni progetto leggi quando l'hai aggiornato l'ultima volta. È solo un'informazione, senza giudizio. I progetti arrivati al frutto escono dall'elenco ma restano nel bosco, e li ritrovi con «Progetti finiti, a frutto»."
     ]
   },

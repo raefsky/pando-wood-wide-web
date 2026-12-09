@@ -1112,12 +1112,12 @@ function opzioniAmbiti(scelto) {
   }).join("");
 }
 
-function pulsanti(conElimina, extra) {
+function pulsanti(conElimina, extra, etichetta) {
   return '<div class="pulsanti">' +
     (conElimina ? '<button type="submit" class="link" value="elimina" formnovalidate>Elimina</button>' : "") +
     '<div class="pulsanti-destra">' + (extra || "") +
     '<button type="submit" class="pulsante" value="annulla" formnovalidate>Annulla</button>' +
-    '<button type="submit" class="pulsante principale" value="salva">Salva</button></div></div>';
+    '<button type="submit" class="pulsante principale" value="salva">' + (etichetta || "Salva") + '</button></div></div>';
 }
 
 /* --- Progetto --- */
@@ -1129,20 +1129,24 @@ function moduloProgetto(p) {
   var tipi = stato.dati.tipi.map(function (t) { return t.nome; });
   apriFinestra(
     "<h3>" + (nuovo ? "Nuovo progetto" : esc(p.nome)) + "</h3>" +
-    '<label class="campo"><span>Nome</span><input name="nome" required value="' + esc(p.nome) + '"></label>' +
-    '<label class="campo"><span>Ambito</span><select name="ambito">' + opzioniAmbiti(p.ambito) + "</select></label>" +
+    '<label class="campo"><span>Come si chiama?</span><input name="nome" required value="' + esc(p.nome) + '"></label>' +
+    '<label class="campo"><span>In quale ambito?</span><select name="ambito">' + opzioniAmbiti(p.ambito) + "</select></label>" +
+    '<label class="campo"><span>Il primo passo, se lo sai già</span><input name="prossimo" value="' + esc(p.prossimoPasso) + '" placeholder="una riga"></label>' +
+    // Il resto resta chiuso finché non serve; si apre da solo se dentro c'è già qualcosa
+    '<details class="altri-dettagli"' + (!nuovo && (p.tipo || voglia.length || p.note || p.fase !== "seme") ? " open" : "") + ">" +
+    "<summary>Altri dettagli <span>tipo, fase, che lavoro è, note</span></summary>" +
     '<label class="campo"><span>Tipo</span><input name="tipo" list="tipi" value="' + esc(p.tipo) + '" placeholder="progetto, scrittura, viaggio, orto..."></label>' +
     '<datalist id="tipi">' + tipi.map(function (t) { return '<option value="' + esc(t) + '">'; }).join("") + "</datalist>" +
     '<label class="campo"><span>Fase</span><select name="fase">' + FASI.map(function (f) {
       return '<option value="' + f + '"' + (f === p.fase ? " selected" : "") + ">" + f + ", " + esc(etichetteDi(p)[FASI.indexOf(f)]) + "</option>";
     }).join("") + "</select></label>" +
-    '<label class="campo"><span>Prossimo passo</span><input name="prossimo" value="' + esc(p.prossimoPasso) + '" placeholder="una riga"></label>' +
     '<div class="campo"><span>Che lavoro è</span><div class="spunte">' +
     '<label><input type="checkbox" name="creare"' + (voglia.indexOf("creare") > -1 ? " checked" : "") + "> creare</label>" +
     '<label><input type="checkbox" name="sistemare"' + (voglia.indexOf("sistemare") > -1 ? " checked" : "") + "> sistemare</label>" +
     "</div></div>" +
     '<label class="campo"><span>Note</span><textarea name="note">' + esc(p.note) + "</textarea></label>" +
-    pulsanti(!nuovo),
+    "</details>" +
+    pulsanti(!nuovo, "", nuovo ? "Pianta il progetto" : "Salva"),
     function (azione) {
       if (azione === "elimina") return eliminaProgetto(p);
       var m = $("modulo").elements;
@@ -1213,23 +1217,26 @@ function moduloScadenza(s, predefiniti) {
 
   apriFinestra(
     "<h3>" + (nuova ? "Nuova scadenza" : esc(s.titolo)) + "</h3>" +
-    '<label class="campo"><span>Cosa</span><input name="titolo" required value="' + esc(s.titolo) + '"></label>' +
+    '<label class="campo"><span>Cosa?</span><input name="titolo" required value="' + esc(s.titolo) + '"></label>' +
     '<div class="campo-doppio">' +
-    '<label class="campo"><span>Quando</span><input type="date" name="data" required value="' + esc(s.data) + '"></label>' +
+    '<label class="campo"><span>Quando?</span><input type="date" name="data" required value="' + esc(s.data) + '"></label>' +
     '<label class="campo"><span>Ora, se serve</span><input type="time" name="ora" value="' + esc(s.ora) + '"></label></div>' +
     (nuova ? "" : '<label class="campo" id="campo-motivo" hidden><span>Perché la sposti</span><input name="motivo" placeholder="una riga, se ti va"></label>') +
-    '<label class="campo"><span>Ambito</span><select name="ambito">' + opzioniAmbiti(s.ambito) + "</select></label>" +
+    '<label class="campo"><span>In quale ambito?</span><select name="ambito">' + opzioniAmbiti(s.ambito) + "</select></label>" +
+    '<details class="altri-dettagli"' + (s.tipoData || s.progetto || s.promessoA || s.ricorre || s.fissa || (s.tappe || []).length ? " open" : "") + ">" +
+    "<summary>Altri dettagli <span>tipo di data, progetto, a chi l'hai promesso, se si ripete, tappe</span></summary>" +
     '<label class="campo" id="campo-tipo"><span>Tipo di data</span><select name="tipoData"></select></label>' +
     '<label class="campo"><span>Progetto collegato</span><select name="progetto"><option value="">nessuno</option>' +
     progetti.map(function (p) {
       return '<option value="' + esc(p.id) + '"' + (p.id === s.progetto ? " selected" : "") + ">" + esc(p.nome) + "</option>";
     }).join("") + "</select></label>" +
-    '<label class="campo"><span>A chi l\'ho promesso</span><input name="promesso" value="' + esc(s.promessoA) + '" placeholder="un\'amica, i colleghi, la classe..."></label>' +
+    '<label class="campo"><span>A chi l\'hai promesso</span><input name="promesso" value="' + esc(s.promessoA) + '" placeholder="un\'amica, i colleghi, la classe..."></label>' +
     '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="ricorre"' + (s.ricorre ? " checked" : "") + '> si ripete ogni settimana</span></label>' +
     '<label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="fissa"' + (s.fissa ? " checked" : "") + '> data fissa, decisa da altri</span></label></div>' +
     '<div class="campo"><span>Tappe prima della scadenza</span><div id="tappe" class="elenco-tappe"></div>' +
     '<p style="margin:4px 0 0;display:flex;gap:16px"><button type="button" class="link" id="aggiungi-tappa">+ tappa</button>' +
     '<button type="button" class="link" id="proponi-tappe" hidden>riproponi quelle del tipo</button></p></div>' +
+    "</details>" +
     (storico ? '<p class="didascalia">Spostata in passato:</p><ul class="didascalia" style="margin:4px 0 0;padding-left:18px">' + storico + "</ul>" : "") +
     pulsanti(!nuova, nuova ? "" : '<button type="submit" class="pulsante" value="fatta">Fatta</button>'),
     function (azione) {
@@ -1703,8 +1710,8 @@ function disegnaSchedaProgetto(p) {
     "<div>" +
     '<section class="scheda-sezione"><div class="intestazione"><h3>Prossimo passo</h3></div>' +
     '<input class="campo-libero" id="campo-prossimo" value="' + esc(p.prossimoPasso) + '" placeholder="una riga, quando ti va"></section>' +
-    '<section class="scheda-sezione"><div class="intestazione"><h3>Note</h3></div>' +
-    '<textarea class="campo-libero" id="campo-note" rows="8" placeholder="appunti liberi">' + esc(p.note) + "</textarea></section>" +
+    '<section class="scheda-sezione"><div class="intestazione"><h3>Note</h3><span class="salvato" id="note-salvate" aria-live="polite"></span></div>' +
+    '<textarea class="campo-libero" id="campo-note" rows="8" placeholder="scrivi qui quello che vuoi: si salva da solo">' + esc(p.note) + "</textarea></section>" +
     "</div>" +
     "<div>" +
     '<section class="scheda-sezione"><div class="intestazione"><h3>Dove sono i file</h3><button type="button" class="link" id="nuovo-puntatore">+ aggiungi</button></div>' +
@@ -1738,9 +1745,21 @@ function disegnaSchedaProgetto(p) {
     p.prossimoPasso = this.value.trim(); toccatoOra(p); salva(); disegna();
   };
   $("campo-prossimo").onkeydown = function (e) { if (e.key === "Enter") this.blur(); };
-  $("campo-note").onchange = function () {
-    p.note = this.value; toccatoOra(p); salva(); disegna();
+  // Le note si salvano mentre scrivi, un attimo dopo che ti fermi; accanto al titolo, «salvato»
+  var attesaNote = null, campo = $("campo-note"), segno = $("note-salvate");
+  function salvaNote() { // usa il campo di questa scheda, anche se nel frattempo hai cambiato pagina
+    clearTimeout(attesaNote); attesaNote = null;
+    if (campo.value === (p.note || "")) return;
+    p.note = campo.value; toccatoOra(p); salva();
+    var ora = new Date();
+    segno.textContent = "salvato alle " + ora.getHours() + ":" + String(ora.getMinutes()).padStart(2, "0");
+  }
+  $("campo-note").oninput = function () {
+    clearTimeout(attesaNote);
+    attesaNote = setTimeout(salvaNote, 800);
   };
+  $("campo-note").onchange = function () { salvaNote(); };
+  window.onpagehide = salvaNote; // chiudendo la finestra non si perde l'ultima frase
 
   $("nuovo-puntatore").onclick = function () { moduloPuntatore(p, null); };
   document.querySelectorAll("#vista-progetto .puntatori [data-azione]").forEach(function (b) {

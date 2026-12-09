@@ -519,3 +519,12 @@ dialog.larga { width: min(860px, 94vw); }
 .scelta-ambiti .icona-ambito { opacity: .45; }
 .scelta-ambiti input:checked + svg { color: var(--colore); opacity: 1; }
 .primo-passo .aiuto a { color: var(--accento); }
+
+/* Moduli: il resto dei campi resta chiuso finché non serve */
+.altri-dettagli { margin: 6px 0 4px; border-top: 1px solid var(--linea); padding-top: 10px; }
+.altri-dettagli summary { cursor: pointer; color: var(--inchiostro); margin-bottom: 10px; }
+.altri-dettagli summary span { color: var(--inchiostro-tenue); font-family: var(--serif); font-style: italic; margin-left: 4px; }
+/* I pulsanti restano in vista in fondo alla finestra, anche scorrendo */
+dialog .pulsanti { position: sticky; bottom: -22px; background: var(--carta); margin-bottom: -22px; padding: 12px 0 22px; border-top: 1px solid var(--linea); z-index: 1; }
+/* «salvato» accanto al titolo delle note */
+.salvato { font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--inchiostro-tenue); }
