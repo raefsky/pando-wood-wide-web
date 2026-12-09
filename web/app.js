@@ -166,6 +166,23 @@ function ultimaAttivitaDi(p) {
   return ultima;
 }
 
+/* Come sta un progetto, con le stagioni: cresce (cambiato nell'ultima settimana),
+   tranquillo, a riposo (più di un mese senza cambiamenti). Riposare va bene: basta
+   toccarlo, anche solo una nota, e torna come prima. Un progetto appena finito fa festa per un giorno. */
+var GIORNI_CRESCE = 7, GIORNI_RIPOSO = 30;
+function statoDelProgetto(p) {
+  if (p.fase === "frutto") {
+    var oggi = oggiISO();
+    return stato.dati.nati.some(function (n) { return n.progetto === p.id && n.data === oggi; }) ? "festa" : "frutto";
+  }
+  var ultima = ultimaAttivitaDi(p) || p.creato;
+  if (!ultima) return "tranquillo";
+  var g = -giorniDaOggi(ultima);
+  if (g <= GIORNI_CRESCE) return "cresce";
+  if (g > GIORNI_RIPOSO) return "riposo";
+  return "tranquillo";
+}
+
 function testoToccato(iso) {
   if (!iso) return "";
   var g = -giorniDaOggi(iso);
@@ -515,14 +532,18 @@ function disegnaBosco() {
     return x !== y ? (x < y ? -1 : 1) : (a.id < b.id ? -1 : 1);
   }).map(function (p) {
     var a = trovaAmbito(p.ambito);
-    return { id: p.id, nome: p.nome, fase: p.fase, colore: a ? a.colore : "", testo: etichettaFase(p) };
+    return { id: p.id, nome: p.nome, fase: p.fase, colore: a ? a.colore : "", testo: etichettaFase(p), stato: statoDelProgetto(p) };
   });
-  var firma = JSON.stringify(alberi);
+  // Sul telefono la scritta sotto il bosco sta fuori dal disegno, così si legge
+  var stretto = window.innerWidth < 760;
+  var firma = JSON.stringify([alberi, stretto]);
   if (firma === firmaBosco) return;
   firmaBosco = firma;
   var svg = $("tavola");
   // Senza progetti il cielo vuoto non serve: la tavola è più bassa
-  disegnaBoscoVivo(svg, alberi, { larghezza: 1280, altezza: alberi.length ? 250 : 200, carattere: "Didot, serif", dimensioneDidascalia: 24 });
+  disegnaBoscoVivo(svg, alberi, { larghezza: 1280, altezza: alberi.length ? 250 : 200, carattere: "Didot, serif", dimensioneDidascalia: 24, senzaDidascalia: stretto });
+  $("didascalia-bosco").textContent = stretto ? didascaliaBosco(alberi.length) : "";
+  $("didascalia-bosco").hidden = !stretto;
   svg.querySelectorAll(".albero").forEach(function (g) {
     var apri = function () { apriProgetto(g.getAttribute("data-id")); };
     g.addEventListener("click", apri);
@@ -839,6 +860,9 @@ function disegnaProgetti() {
   var tutti = stato.dati.progetti.slice().sort(ordineScelto() === "recenti" ? perRecenti : perNome);
   var vivi = tutti.filter(function (p) { return p.fase !== "frutto"; });
   var visibili = vivi.filter(progettoNelFocus);
+  // Quelli a riposo in fondo, sotto un titoletto: si vedono, ma non stanno davanti
+  var aRiposo = visibili.filter(function (p) { return statoDelProgetto(p) === "riposo"; });
+  visibili = visibili.filter(function (p) { return aRiposo.indexOf(p) < 0; }).concat(aRiposo);
   var box = $("progetti");
   disegnaOrdine(visibili.length);
 
@@ -847,13 +871,14 @@ function disegnaProgetti() {
   } else if (!visibili.length) {
     box.innerHTML = '<p class="vuoto">Nessun progetto in corso per quello che stai guardando.</p>';
   } else {
-    box.innerHTML = visibili.map(function (p) {
+    box.innerHTML = visibili.map(function (p, i) {
       var a = trovaAmbito(p.ambito);
+      var titoletto = aRiposo.length && p === aRiposo[0] ? '<p class="titoletto-riposo">A riposo, per ora</p>' : "";
       // Solo l'essenziale: la pianta disegnata dice già la fase, il tipo si vede nella scheda
       var pezzi = [etichettaFase(p)];
       var t = testoToccato(ultimaAttivitaDi(p));
       if (t) pezzi.push(t);
-      return '<div class="voce-progetto"' + (a ? ' style="--colore-ambito:' + esc(a.colore) + '"' : "") + ">" +
+      return titoletto + '<div class="voce-progetto"' + (a ? ' style="--colore-ambito:' + esc(a.colore) + '"' : "") + ">" +
         '<button type="button" class="riga-progetto" data-id="' + esc(p.id) + '">' +
         '<svg class="ic" aria-hidden="true"><use href="#' + esc(p.fase) + '"/></svg>' +
         "<span>" +
@@ -3102,6 +3127,8 @@ function benvenuto() {
 /* ---------- Avvio ---------- */
 
 $("nuovo-progetto").onclick = function () { moduloProgetto(null); };
+// Passando dal largo allo stretto (o il contrario) la scritta del bosco cambia posto
+window.addEventListener("resize", function () { if (stato.dati) disegnaBosco(); });
 $("testo-grande").onclick = function () {
   if (!stato.dati) return;
   var imp = stato.dati.impostazioni = stato.dati.impostazioni || {};

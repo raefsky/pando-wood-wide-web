@@ -528,3 +528,17 @@ dialog.larga { width: min(860px, 94vw); }
 dialog .pulsanti { position: sticky; bottom: -22px; background: var(--carta); margin-bottom: -22px; padding: 12px 0 22px; border-top: 1px solid var(--linea); z-index: 1; }
 /* «salvato» accanto al titolo delle note */
 .salvato { font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--inchiostro-tenue); }
+
+/* Gli stati del bosco, con le stagioni: niente colpe, niente rosso */
+.albero.riposo { opacity: .55; }
+.albero.riposo:hover, .albero.riposo:focus-visible { opacity: .9; }
+.albero.a-frutto.festa { opacity: .9; }
+.seme-in-volo { animation: vola 6.3s ease-in-out infinite; transform-box: fill-box; }
+@keyframes vola {
+  0% { translate: 0 0; opacity: 0; }
+  15% { opacity: .9; }
+  100% { translate: 70px -40px; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .seme-in-volo { animation: none; } }
+.titoletto-riposo { margin: 22px 0 6px; font-family: var(--serif); font-style: italic; font-size: 18px; color: var(--inchiostro-tenue); border-top: 1px solid var(--linea); padding-top: 10px; }
+.didascalia-bosco { margin: 4px 0 0; text-align: center; font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--inchiostro-tenue); }

@@ -161,10 +161,13 @@ function disegnaBoscoVivo(svg, alberi, opzioni) {
   // Seme: sotto terra, già attaccato alla radice comune
   function semeSottoTerra(r, bx, padre) {
     var sy = SUOLO + (RIZOMA - SUOLO) * 0.45, rot = r.tra(-30, 30);
-    el("ellipse", { cx: n1(bx), cy: n1(sy), rx: "5.6", ry: "3.5", transform: "rotate(" + rot.toFixed(0) + " " + n1(bx) + " " + n1(sy) + ")", fill: "none", stroke: "currentColor", "stroke-width": 0.9 }, padre);
+    // Il cumulo di terra appena smossa: dice che lì c'è un seme
+    el("path", { d: "M " + n1(bx - 16) + " " + SUOLO + " Q " + n1(bx) + " " + (SUOLO - 11) + " " + n1(bx + 16) + " " + SUOLO + " z", fill: "currentColor", "fill-opacity": "0.12", stroke: "currentColor", "stroke-width": 1 }, padre);
+    for (var z = 0; z < 5; z++) el("circle", { cx: n1(bx + r.tra(-10, 10)), cy: n1(SUOLO - r.tra(1.5, 5)), r: "0.7", fill: "currentColor" }, padre);
+    el("ellipse", { cx: n1(bx), cy: n1(sy), rx: "7", ry: "4.4", transform: "rotate(" + rot.toFixed(0) + " " + n1(bx) + " " + n1(sy) + ")", fill: "none", stroke: "currentColor", "stroke-width": 0.9 }, padre);
     linea("M " + n1(bx - 3) + " " + n1(sy - 0.6) + " q 3 -1.6 6 0 M " + n1(bx - 2.4) + " " + n1(sy + 1) + " q 2.4 -1 4.8 0", 0.45, padre);
     linea("M " + n1(bx + 1) + " " + n1(sy - 3.4) + " q 1 -3.4 -0.6 -6.4", 0.7, padre);
-    return SUOLO - 4;
+    return SUOLO - 10;
   }
 
   // Germoglio: un pollone appena uscito dal suolo
@@ -183,16 +186,36 @@ function disegnaBoscoVivo(svg, alberi, opzioni) {
     var r = generatoreFisso(semeDaTesto(a.id));
     var bx = n === 1 ? L / 2 : L * 0.07 + passo * (i + 0.5) + r.tra(-1, 1) * Math.min(8, passo * 0.12);
     var aFrutto = a.fase === "frutto";
-    var g = el("g", { "class": "albero" + (aFrutto ? " a-frutto" : ""), "data-id": a.id, tabindex: "0", role: "link",
+    var inverno = a.stato === "riposo"; // a riposo: come d'inverno, quasi senza foglie
+    var g = el("g", { "class": "albero" + (aFrutto ? " a-frutto" : "") + (a.stato ? " " + a.stato : ""), "data-id": a.id, tabindex: "0", role: "link",
       "aria-label": a.nome + (a.testo ? ", " + a.testo : ""), style: "--colore-albero:" + (a.colore || "currentColor") }, gAlberi);
     el("title", {}, g).textContent = a.nome + (a.testo ? " · " + a.testo : "");
     var zona = el("rect", { fill: "transparent", stroke: "none" }, g);
     var top;
     if (a.fase === "seme") top = semeSottoTerra(r, bx, g);
     else if (a.fase === "germoglio") top = germoglio(r, bx, g);
-    else if (a.fase === "fusto") top = pioppo(r, bx, r.tra(0.36, 0.46) * ALTO, { spessore: 0.7 * scala + 0.3, chioma: 0.75 * scala + 0.25, rami: 4, foglie: [6, 10] }, g);
-    else if (a.fase === "fiore") top = pioppo(r, bx, r.tra(0.68, 0.8) * ALTO, { spessore: scala, chioma: scala, rami: 7 + Math.floor(r.caso() * 3), foglie: [8, 13], amenti: true }, g);
+    else if (a.fase === "fusto") top = pioppo(r, bx, r.tra(0.36, 0.46) * ALTO, { spessore: 0.7 * scala + 0.3, chioma: 0.75 * scala + 0.25, rami: 4, foglie: inverno ? [0, 1] : [6, 10] }, g);
+    else if (a.fase === "fiore") top = pioppo(r, bx, r.tra(0.68, 0.8) * ALTO, { spessore: scala, chioma: scala, rami: 7 + Math.floor(r.caso() * 3), foglie: inverno ? [0, 1] : [8, 13], amenti: !inverno }, g);
     else top = pioppo(r, bx, r.tra(0.82, 0.95) * ALTO, { spessore: scala, chioma: scala, rami: 8 + Math.floor(r.caso() * 3), foglie: [9, 15], lanugine: true }, g);
+    // Cresce: una fogliolina nuova, chiara, in cima
+    if (a.stato === "cresce") {
+      var gn = el("g", { "class": "nuova", transform: "translate(" + n1(bx + 1) + " " + n1(top - (a.fase === "seme" || a.fase === "germoglio" ? 1 : 10)) + ") rotate(" + r.tra(-20, 20).toFixed(0) + ")" }, g);
+      linea("M 0 6 L 0 0", 0.6, gn);
+      el("path", { "class": "foglia-nuova", d: "M 0 0 C -6.5 -1.5, -6.5 -10, 0 -14 C 6.5 -10, 6.5 -1.5, 0 0 z", fill: "#b5d68f", stroke: "currentColor", "stroke-width": 0.7 }, gn);
+      linea("M 0 -1.5 L 0 -12", 0.45, gn);
+    }
+    // Appena finito: per un giorno, i semi del pioppo volano via col vento
+    if (a.stato === "festa") {
+      var gv = el("g", { "class": "volo" }, g);
+      for (var v = 0; v < 7; v++) {
+        var gs = el("g", { "class": "seme-in-volo", style: "animation-delay:" + (v * 0.9).toFixed(1) + "s", transform: "translate(" + n1(bx + r.tra(-30, 30)) + " " + n1(top + r.tra(0, 40)) + ")" }, gv);
+        el("circle", { cx: 0, cy: 0, r: "1.1", fill: "currentColor" }, gs);
+        for (var pp = 0; pp < 8; pp++) {
+          var an = pp * Math.PI / 4;
+          linea("M 0 0 l " + n1(Math.cos(an) * 4.6) + " " + n1(Math.sin(an) * 4.6 - 0.8), 0.4, gs);
+        }
+      }
+    }
     // La sua radice scende fino a quella comune
     var dalSuolo = a.fase === "seme" ? SUOLO + (RIZOMA - SUOLO) * 0.45 + 2 : SUOLO;
     linea("M " + n1(bx) + " " + n1(dalSuolo) + " C " + n1(bx + r.tra(-6, 6)) + " " + n1(dalSuolo + 10) + ", " +
@@ -237,6 +260,11 @@ function disegnaBoscoVivo(svg, alberi, opzioni) {
   }
   for (var q = 0; q < 34; q++) radichetta(g0.tra(inizio + 10, fine - 10), RIZOMA + 2, g0.tra(12, 26), Math.PI / 2 + g0.tra(-0.6, 0.6), 0.8, 0);
 
+  if (opzioni.senzaDidascalia) return;
   var testo = el("text", { x: L / 2, y: A - 6, "text-anchor": "middle", fill: "currentColor", "font-style": "italic", "font-size": opzioni.dimensioneDidascalia || 16, "font-family": opzioni.carattere || "serif" });
-  testo.textContent = n ? "Ogni albero è un tuo progetto: fusti diversi, una sola radice." : "La radice c'è già. Il bosco cresce con i tuoi progetti.";
+  testo.textContent = didascaliaBosco(n);
+}
+
+function didascaliaBosco(n) {
+  return n ? "Ogni albero è un tuo progetto: fusti diversi, una sola radice." : "La radice c'è già. Il bosco cresce con i tuoi progetti.";
 }
