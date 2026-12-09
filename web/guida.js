@@ -63,13 +63,13 @@ var GUIDA = [
   {
     id: "scadenze",
     icona: "ambito-viaggi",
-    titolo: "Scadenze, tappe e date fisse",
+    titolo: "Scadenze, promemoria e date fisse",
     breve: "Le scadenze restano in vista. Spostarle si può, senza colpa.",
     testo: [
       "La sezione In arrivo mostra le scadenze più vicine. Una scadenza ha una data e, se serve, un'ora, un ambito e un progetto collegato. Puoi anche scrivere a chi l'hai promessa. Sapere che qualcuno la aspetta aiuta a non lasciarla scivolare.",
-      "Una scadenza può avere delle tappe che la precedono, per esempio preparare una bozza una settimana prima e rileggerla due giorni prima. Una consegna lunga divisa in tappe pesa meno, e si comincia prima senza accorgersene.",
+      "Una scadenza può avere dei promemoria che la precedono, piccole tappe come preparare una bozza una settimana prima e rileggerla due giorni prima. Una consegna lunga divisa così pesa meno, e si comincia prima senza accorgersene.",
       "Se una data cambia, la cambi e basta. Pando ti chiede una riga sul perché, solo se ti va. Lo spostamento resta scritto nella scadenza, per tua memoria, e non compare da nessun'altra parte.",
-      "Le date fisse sono quelle decise da altri, come riunioni, consegne e appuntamenti. Da «Date fisse · appuntamenti», in alto, le inserisci tutte insieme per un ambito, oppure le prendi da un file del calendario (.ics) o da una tabella salvata come CSV. Ogni ambito può avere i suoi tipi di data, con le tappe da proporre ogni volta.",
+      "Le date fisse sono quelle decise da altri, come riunioni, consegne e appuntamenti. Da «Date fisse · appuntamenti», in alto, le scrivi tutte insieme per un ambito, una per riga. Se le hai già in un calendario, in fondo alla finestra puoi prenderle da un file del calendario (.ics) o da una tabella salvata come CSV. Ogni ambito può avere i suoi tipi di data, per esempio «consegna» o «visita»: per ciascuno scrivi cosa vuoi ricordarti e quanti giorni prima, e Pando te lo propone ogni volta.",
       "Pando non legge da solo il tuo calendario, e non è una dimenticanza. Collegarlo vorrebbe dire dargli accesso a tutti i tuoi impegni, anche a quelli che con il lavoro non c'entrano. Così invece dentro Pando entra solo quello che scegli tu.",
       "Quando apri Pando, se una scadenza è oggi o domani, compare un cenno in cima alla pagina, una volta al giorno. Si spegne dalle Impostazioni. Con l'app del Mac i promemoria arrivano anche a pagina chiusa, in una finestrella che sparisce da sola."
     ]
@@ -93,7 +93,7 @@ var GUIDA = [
     testo: [
       "Le Orme mettono insieme le tracce degli ultimi due mesi: un progetto che cambia fase, i file cambiati nelle cartelle dei progetti e le cose nate. Le cose nate le aggiungi tu, con «+ aggiungi»: una puntata uscita, un brano finito, una lezione che è andata bene.",
       "Non misurano quanto hai lavorato. Sono un diario che si scrive quasi da solo, utile soprattutto nelle settimane che sembrano vuote. Spesso, guardandole, si scopre che qualcosa è cresciuto lo stesso.",
-      "Sotto la data, in alto, c'è il seme del giorno. È una frase che osserva i tuoi giorni, per esempio quale ramo del bosco si è mosso di più. Non contiene numeri e non dà consigli. Se non ti serve, la spegni dalle Impostazioni."
+      "Sotto la data, in alto, c'è il seme del giorno. È una frase gentile su come vanno i tuoi giorni, per esempio quale ramo del bosco si è mosso di più. Non contiene numeri e non dà consigli. Se non ti serve, la spegni dalle Impostazioni."
     ]
   },
   {

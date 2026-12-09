@@ -459,7 +459,7 @@ dialog.larga { width: min(860px, 94vw); }
 
 /* Tappe di una scadenza */
 .elenco-tappe { display: flex; flex-direction: column; gap: 6px; }
-.riga-tappa { display: grid; grid-template-columns: 20px minmax(0, 1fr) 150px auto; gap: 8px; align-items: center; }
+.riga-tappa { display: grid; grid-template-columns: 44px minmax(0, 1fr) 150px auto; gap: 8px; align-items: center; }
 
 /* Tipi di data di un ambito */
 .tipo-data { border-left: 2px solid var(--linea); padding: 4px 0 4px 10px; margin: 0 0 10px; display: flex; flex-direction: column; gap: 6px; }
@@ -467,14 +467,14 @@ dialog.larga { width: min(860px, 94vw); }
 
 /* Date fisse */
 .tabella-date { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; padding-right: 4px; }
-.riga-data { display: grid; grid-template-columns: 20px 150px minmax(0, 1fr) 200px; gap: 8px; align-items: center; }
+.riga-data { display: grid; grid-template-columns: 72px 150px minmax(0, 1fr) 200px; gap: 8px; align-items: center; }
 .riga-data .nota-data { grid-column: 3 / 5; margin-top: -4px; }
 .intestazione-date { font-size: 16px; color: var(--inchiostro-tenue); }
 .esito-file { font-style: italic; margin: 0 0 10px; }
 .riga-tappa input, .riga-data input, .riga-data select, .tipo-data input, .tipo-data textarea {
   font: inherit; padding: 5px 7px; border: 1px solid var(--linea); background: var(--campo); color: var(--inchiostro); border-radius: 2px; min-width: 0;
 }
-.riga-tappa input[type="checkbox"], .riga-data input[type="checkbox"] { padding: 0; }
+.riga-tappa input[type="checkbox"], .riga-data input[type="checkbox"] { padding: 0; justify-self: center; }
 
 /* L'icona grande in un posto di Oggi (fase o ambito) */
 .posto .icona-posto { width: 50px; height: 50px; }
@@ -542,3 +542,17 @@ dialog .pulsanti { position: sticky; bottom: -22px; background: var(--carta); ma
 @media (prefers-reduced-motion: reduce) { .seme-in-volo { animation: none; } }
 .titoletto-riposo { margin: 22px 0 6px; font-family: var(--serif); font-style: italic; font-size: 18px; color: var(--inchiostro-tenue); border-top: 1px solid var(--linea); padding-top: 10px; }
 .didascalia-bosco { margin: 4px 0 0; text-align: center; font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--inchiostro-tenue); }
+
+/* I promemoria di un tipo di data: giorni e cosa fare in due caselle */
+.promemoria-tipo { display: grid; grid-template-columns: 64px auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.promemoria-tipo .giorni-prima { color: var(--inchiostro-tenue); white-space: nowrap; }
+.promemoria-tipo input { font: inherit; padding: 5px 7px; border: 1px solid var(--linea); background: var(--campo); color: var(--inchiostro); border-radius: 2px; min-width: 0; }
+/* La scelta dell'ordine: sul telefono resta in fila, senza spezzarsi */
+.ordine .link { white-space: nowrap; }
+@media (max-width: 760px) { .ordine { justify-content: flex-start; flex-wrap: wrap; } }
+/* Sul telefono le icone ai lati si stringono, così il nome del progetto ha spazio */
+@media (max-width: 760px) {
+  .riga-progetto { grid-template-columns: 44px minmax(0, 1fr) 36px; gap: 10px; }
+  .riga-progetto .ic { width: 44px; height: 44px; }
+  .riga-progetto .icona-ambito { width: 34px; height: 34px; }
+}

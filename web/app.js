@@ -832,7 +832,7 @@ function perNome(a, b) { return a.nome.localeCompare(b.nome, "it", { sensitivity
 
 /* L'ordine dei progetti: per nome, oppure dall'ultimo toccato.
    La scelta resta in questo browser, non nei dati. */
-var ORDINI = [["nome", "per nome"], ["recenti", "dall'ultimo aggiornato"]];
+var ORDINI = [["nome", "per nome"], ["recenti", "più recenti"]];
 function ordineScelto() {
   try { return localStorage.getItem("pando-ordine") === "recenti" ? "recenti" : "nome"; } catch (e) { return "nome"; }
 }
@@ -1258,8 +1258,8 @@ function moduloScadenza(s, predefiniti) {
     '<label class="campo"><span>A chi l\'hai promesso</span><input name="promesso" value="' + esc(s.promessoA) + '" placeholder="un\'amica, i colleghi, la classe..."></label>' +
     '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="ricorre"' + (s.ricorre ? " checked" : "") + '> si ripete ogni settimana</span></label>' +
     '<label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="fissa"' + (s.fissa ? " checked" : "") + '> data fissa, decisa da altri</span></label></div>' +
-    '<div class="campo"><span>Tappe prima della scadenza</span><div id="tappe" class="elenco-tappe"></div>' +
-    '<p style="margin:4px 0 0;display:flex;gap:16px"><button type="button" class="link" id="aggiungi-tappa">+ tappa</button>' +
+    '<div class="campo"><span>Promemoria prima della scadenza</span><div id="tappe" class="elenco-tappe"></div>' +
+    '<p style="margin:4px 0 0;display:flex;gap:16px"><button type="button" class="link" id="aggiungi-tappa">+ promemoria</button>' +
     '<button type="button" class="link" id="proponi-tappe" hidden>riproponi quelle del tipo</button></p></div>' +
     "</details>" +
     (storico ? '<p class="didascalia">Spostata in passato:</p><ul class="didascalia" style="margin:4px 0 0;padding-left:18px">' + storico + "</ul>" : "") +
@@ -1337,13 +1337,13 @@ function moduloScadenza(s, predefiniti) {
   }
 
   function disegnaTappe() {
-    $("tappe").innerHTML = tappe.length ? tappe.map(function (t, i) {
+    $("tappe").innerHTML = tappe.length ? '<div class="riga-tappa intestazione-date"><span>Fatta</span><span>Cosa fare</span><span>Quando</span><span></span></div>' + tappe.map(function (t, i) {
       return '<div class="riga-tappa" data-i="' + i + '">' +
         '<input type="checkbox" data-campo="fatta" aria-label="fatta"' + (t.fatta ? " checked" : "") + ">" +
         '<input data-campo="titolo" value="' + esc(t.titolo) + '" placeholder="cosa fare" aria-label="cosa fare">' +
         '<input type="date" data-campo="data" value="' + esc(t.data) + '" aria-label="quando">' +
         '<button type="button" class="link" data-togli="' + i + '">togli</button></div>';
-    }).join("") : '<p class="didascalia" style="margin:0">Nessuna tappa.</p>';
+    }).join("") : '<p class="didascalia" style="margin:0">Nessun promemoria.</p>';
     $("tappe").querySelectorAll("[data-campo]").forEach(function (x) {
       x.oninput = x.onchange = function () {
         var t = tappe[+x.closest(".riga-tappa").getAttribute("data-i")];
@@ -1547,12 +1547,12 @@ function moduloAmbito(a) {
   a = a || { colore: COLORI[0][0] };
   // I tipi di data si cambiano qui e si salvano solo con «Salva»
   var tipi = (a.tipiData || []).map(function (t) {
-    return { id: t.id, nome: t.nome, testo: tappeInTesto(t.tappe) };
+    return { id: t.id, nome: t.nome, tappe: (t.tappe || []).map(function (x) { return { giorniPrima: x.giorniPrima, titolo: x.titolo }; }) };
   });
   apriFinestra(
     "<h3>" + (nuovo ? "Nuovo ambito" : esc(a.nome)) + "</h3>" +
     '<label class="campo"><span>Nome</span><input name="nome" required value="' + esc(a.nome) + '"></label>' +
-    '<label class="campo"><span>Nome breve, per i filtri</span><input name="breve" value="' + esc(a.breve) + '" placeholder="una parola"></label>' +
+    '<label class="campo"><span>Nome corto, per la legenda del bosco</span><input name="breve" value="' + esc(a.breve) + '" placeholder="una parola"></label>' +
     '<label class="campo"><span>Colore</span><select name="colore">' + COLORI.map(function (c) {
       return '<option value="' + c[0] + '"' + (c[0] === a.colore ? " selected" : "") + ">" + c[1] + "</option>";
     }).join("") + "</select></label>" +
@@ -1567,7 +1567,7 @@ function moduloAmbito(a) {
     '<label><input type="radio" name="icona" value=""' + (!a.icona ? " checked" : "") + '><svg class="icona-ambito" aria-hidden="true"></svg>nessuna</label>' +
     "</div></div>" +
     '<div class="campo"><span>Tipi di data</span>' +
-    '<p class="aiuto" style="margin:0 0 6px">Per riconoscere le scadenze e le date fisse di questo ambito. Per ogni tipo puoi scrivere le tappe che Pando propone prima: una per riga, quanti giorni prima e cosa fare. Per esempio: 3, inserire i voti.</p>' +
+    '<p class="aiuto" style="margin:0 0 6px">Per esempio «consegna» o «visita»: Pando ti propone da solo i promemoria prima della data.</p>' +
     '<div id="tipi-data"></div>' +
     '<p style="margin:4px 0 0"><button type="button" class="link" id="aggiungi-tipo">+ tipo di data</button></p></div>' +
     pulsanti(!nuovo),
@@ -1579,14 +1579,13 @@ function moduloAmbito(a) {
       var nuoviTipi = [];
       for (var i = 0; i < tipi.length; i++) {
         var t = tipi[i];
-        var letto = leggiTappeDaTesto(t.testo);
-        if (!t.nome.trim() && !t.testo.trim()) continue;
+        // Un promemoria senza «cosa» non serve: si lascia andare, senza rimproveri
+        var buone = t.tappe.filter(function (x) { return x.titolo.trim(); }).map(function (x) {
+          return { giorniPrima: Math.max(0, parseInt(x.giorniPrima, 10) || 0), titolo: x.titolo.trim() };
+        }).sort(function (x, y) { return y.giorniPrima - x.giorniPrima; });
+        if (!t.nome.trim() && !buone.length) continue;
         if (!t.nome.trim()) { alert("Un tipo di data non ha il nome. Scrivilo, oppure toglilo."); return false; }
-        if (letto.sbagliate.length) {
-          alert("Nel tipo «" + t.nome.trim() + "» non capisco questa riga:\n" + letto.sbagliate[0] + "\n\nScrivila così: 3, cosa fare.");
-          return false;
-        }
-        nuoviTipi.push({ id: t.id || nuovoId(), nome: t.nome.trim(), tappe: letto.tappe });
+        nuoviTipi.push({ id: t.id || nuovoId(), nome: t.nome.trim(), tappe: buone });
       }
       // Un tipo tolto che è usato da qualche data: si chiede prima, e le date restano
       var tolti = (a.tipiData || []).filter(function (t) {
@@ -1616,25 +1615,57 @@ function moduloAmbito(a) {
     $("tipi-data").querySelectorAll(".tipo-data").forEach(function (box) {
       var t = tipi[+box.getAttribute("data-i")];
       t.nome = box.querySelector(".tipo-nome").value;
-      t.testo = box.querySelector(".tipo-tappe").value;
+      t.tappe = Array.prototype.map.call(box.querySelectorAll(".promemoria-tipo"), function (r) {
+        return { giorniPrima: r.querySelector(".giorni").value, titolo: r.querySelector(".cosa").value };
+      });
     });
   }
 
+  // Ogni tipo: il nome e i promemoria, ciascuno con i giorni e cosa fare in due caselle
   function disegnaTipi() {
     $("tipi-data").innerHTML = tipi.length ? tipi.map(function (t, i) {
       return '<div class="tipo-data" data-i="' + i + '">' +
-        '<div style="display:flex;gap:10px;align-items:center"><input class="tipo-nome" value="' + esc(t.nome) + '" placeholder="nome del tipo" aria-label="nome del tipo">' +
+        '<div style="display:flex;gap:10px;align-items:center"><span class="didascalia" style="display:inline">Nome del tipo:</span><input class="tipo-nome" value="' + esc(t.nome) + '" placeholder="consegna, visita..." aria-label="nome del tipo">' +
         '<button type="button" class="link" data-togli="' + i + '">togli</button></div>' +
-        '<textarea class="tipo-tappe" rows="2" aria-label="tappe proposte" placeholder="3, cosa fare tre giorni prima">' + esc(t.testo) + "</textarea></div>";
+        '<p class="didascalia" style="margin:2px 0 0">Cosa vuoi ricordarti prima?</p>' +
+        t.tappe.map(function (x, k) {
+          return '<div class="promemoria-tipo" data-k="' + k + '">' +
+            '<input class="giorni" type="number" min="0" max="365" value="' + esc(x.giorniPrima) + '" aria-label="quanti giorni prima">' +
+            '<span class="giorni-prima">' + (+x.giorniPrima === 1 ? "giorno prima:" : "giorni prima:") + "</span>" +
+            '<input class="cosa" value="' + esc(x.titolo) + '" placeholder="cosa fare" aria-label="cosa fare">' +
+            '<button type="button" class="link" data-togli-promemoria="' + k + '">togli</button></div>';
+        }).join("") +
+        '<p style="margin:0"><button type="button" class="link" data-aggiungi-promemoria="' + i + '">+ un promemoria prima</button></p></div>';
     }).join("") : '<p class="didascalia" style="margin:0">Nessun tipo, per ora.</p>';
     $("tipi-data").querySelectorAll("[data-togli]").forEach(function (b) {
       b.onclick = function () { leggiTipi(); tipi.splice(+b.getAttribute("data-togli"), 1); disegnaTipi(); };
+    });
+    $("tipi-data").querySelectorAll("[data-togli-promemoria]").forEach(function (b) {
+      b.onclick = function () {
+        leggiTipi();
+        tipi[+b.closest(".tipo-data").getAttribute("data-i")].tappe.splice(+b.getAttribute("data-togli-promemoria"), 1);
+        disegnaTipi();
+      };
+    });
+    $("tipi-data").querySelectorAll("[data-aggiungi-promemoria]").forEach(function (b) {
+      b.onclick = function () {
+        leggiTipi();
+        var i = +b.getAttribute("data-aggiungi-promemoria");
+        tipi[i].tappe.push({ giorniPrima: 1, titolo: "" });
+        disegnaTipi();
+        var righe = $("tipi-data").querySelectorAll('.tipo-data[data-i="' + i + '"] .cosa');
+        righe[righe.length - 1].focus();
+      };
+    });
+    // «giorno» o «giorni», mentre scrivi
+    $("tipi-data").querySelectorAll(".giorni").forEach(function (g) {
+      g.oninput = function () { g.nextElementSibling.textContent = +g.value === 1 ? "giorno prima:" : "giorni prima:"; };
     });
   }
 
   $("aggiungi-tipo").onclick = function () {
     leggiTipi();
-    tipi.push({ id: "", nome: "", testo: "" });
+    tipi.push({ id: "", nome: "", tappe: [{ giorniPrima: 1, titolo: "" }] });
     disegnaTipi();
     var nomi = $("tipi-data").querySelectorAll(".tipo-nome");
     nomi[nomi.length - 1].focus();
@@ -2059,22 +2090,6 @@ function testoTappa(t) {
 }
 
 /* Le tappe scritte in un ambito: una per riga, «quanti giorni prima, cosa fare». */
-function tappeInTesto(tappe) {
-  return (tappe || []).map(function (t) { return t.giorniPrima + ", " + t.titolo; }).join("\n");
-}
-
-function leggiTappeDaTesto(testo) {
-  var tappe = [], sbagliate = [];
-  testo.split("\n").forEach(function (riga) {
-    if (!riga.trim()) return;
-    var m = riga.match(/^\s*(\d{1,3})\s*(?:giorn[oi]\s*(?:prima)?)?\s*[,:;.\-]?\s*(.+?)\s*$/i);
-    if (m) tappe.push({ giorniPrima: parseInt(m[1], 10), titolo: m[2] });
-    else sbagliate.push(riga.trim());
-  });
-  tappe.sort(function (x, y) { return y.giorniPrima - x.giorniPrima; });
-  return { tappe: tappe, sbagliate: sbagliate };
-}
-
 /* Chi aveva già Pando prima dei tipi di data li riceve dai suoi file di partenza, una volta sola. */
 function completaDallaPartenza(d) {
   var daCompletare = d.ambiti.filter(function (a) { return a.tipiData === undefined; });
@@ -2232,15 +2247,17 @@ function finestraDateFisse() {
   var righe = [vuota(), vuota(), vuota(), vuota(), vuota()];
 
   apriFinestra(
-    "<h3>Date fisse</h3>" +
-    '<p class="aiuto" style="margin-top:0">Le date decise da altri: consigli, scrutini, consegne, appuntamenti. Scrivile qui una volta, oppure prendile da un file. Diventano scadenze, con il segno «data fissa».</p>' +
-    '<p class="aiuto">Pando non legge da solo i tuoi calendari, per scelta: sei tu a decidere cosa entra e quando.</p>' +
-    '<label class="campo"><span>Ambito</span><select name="ambito" id="ambito-date">' + opzioniAmbiti(ambito) + "</select></label>" +
-    '<div class="campo"><span>Da un file, se ce l\'hai</span><input type="file" id="file-date" accept=".ics,.csv,.txt,text/calendar,text/csv">' +
-    '<p class="aiuto" style="margin:4px 0 0">Un calendario .ics (da Calendario del Mac: File, Esporta) oppure una tabella salvata come CSV, con una colonna per la data. Il file si legge qui nella pagina e non viene copiato.</p></div>' +
+    "<h3>Date fisse · appuntamenti</h3>" +
+    '<p class="aiuto" style="margin-top:0">Le date decise da altri: una visita, una riunione, una consegna. Scrivile qui, anche tante insieme. Diventano scadenze, con il segno «data fissa».</p>' +
+    '<label class="campo"><span>In quale ambito?</span><select name="ambito" id="ambito-date">' + opzioniAmbiti(ambito) + "</select></label>" +
     '<p id="esito-file" class="esito-file" hidden></p>' +
     '<div class="tabella-date" id="righe-date"></div>' +
     '<p style="margin:6px 0 0"><button type="button" class="link" id="altre-righe">+ altre righe</button></p>' +
+    // I file, per chi li ha: in fondo e chiusi, così la parte semplice viene prima
+    '<details class="altri-dettagli" style="margin-top:14px"><summary>Hai già le date in un calendario? <span>un file del calendario o una tabella</span></summary>' +
+    '<p class="aiuto" style="margin:0 0 8px">Dal Calendario del Mac: menu File, poi Esporta. Ne esce un file che finisce in .ics: sceglilo qui. Va bene anche una tabella salvata come CSV, con una colonna per la data. Il file si legge qui nella pagina e non viene copiato.</p>' +
+    '<input type="file" id="file-date" accept=".ics,.csv,.txt,text/calendar,text/csv" aria-label="scegli il file del calendario"></details>' +
+    '<p class="aiuto" style="margin-top:12px">Pando non legge da solo i tuoi calendari, per scelta: sei tu a decidere cosa entra e quando.</p>' +
     '<div class="pulsanti"><div class="pulsanti-destra">' +
     '<button type="submit" class="pulsante" value="annulla" formnovalidate>Annulla</button>' +
     '<button type="submit" class="pulsante principale" value="salva">Aggiungi le date</button></div></div>',
@@ -2280,12 +2297,12 @@ function finestraDateFisse() {
       }).join("");
     };
     $("righe-date").innerHTML =
-      '<div class="riga-data intestazione-date"><span></span><span>Quando</span><span>Cosa</span><span>Tipo</span></div>' +
+      '<div class="riga-data intestazione-date"><span>Aggiungi</span><span>Quando</span><span>Cosa</span><span>Tipo</span></div>' +
       righe.map(function (r, i) {
         return '<div class="riga-data" data-i="' + i + '">' +
           '<input type="checkbox" data-campo="usa" aria-label="aggiungi questa data"' + (r.usa ? " checked" : "") + ">" +
           '<input type="date" data-campo="data" value="' + esc(r.data) + '" aria-label="quando">' +
-          '<input data-campo="titolo" value="' + esc(r.titolo) + '" placeholder="' + (i === 0 ? "consiglio della 2B..." : "") + '" aria-label="cosa">' +
+          '<input data-campo="titolo" value="' + esc(r.titolo) + '" placeholder="' + (i === 0 ? "visita dal dentista..." : "") + '" aria-label="cosa">' +
           '<select data-campo="tipo" aria-label="tipo">' + opzioni(r.tipo) + "</select>" +
           (r.nota || r.ora ? '<span class="didascalia nota-data">' + esc([r.ora ? "ore " + r.ora : "", r.nota].filter(Boolean).join(", ")) + "</span>" : "") +
           "</div>";
