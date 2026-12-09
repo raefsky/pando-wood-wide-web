@@ -6,16 +6,16 @@ html.testo-grande { zoom: 1.2; }
 
 /* Le tavolozze, scelte nelle Impostazioni. Ognuna è carta, inchiostro e un solo accento.
    Senza scelta vale «Carta», quella qui sotto in :root. */
-html.tavolozza-muschio { --carta:#eef0e5; --carta-scura:#e0e5d4; --inchiostro:#22291e; --inchiostro-tenue:#596452; --linea:#c1c9b1; --accento:#4f6b3d; --inchiostro-medio:#3f4838; --campo:#f7f8f1; --inchiostro-sopra:#3a4234; }
-html.tavolozza-lago    { --carta:#edf1f0; --carta-scura:#dfe7e6; --inchiostro:#1e2a2e; --inchiostro-tenue:#536367; --linea:#bccbcb; --accento:#376670; --inchiostro-medio:#3a474b; --campo:#f6f8f8; --inchiostro-sopra:#344145; }
-html.tavolozza-duna    { --carta:#f6eee2; --carta-scura:#ece0cd; --inchiostro:#2f271e; --inchiostro-tenue:#6e5d49; --linea:#d6c4a6; --accento:#8a5f2c; --inchiostro-medio:#4d4133; --campo:#fbf6ee; --inchiostro-sopra:#4a3f32; }
-html.tavolozza-erica   { --carta:#f2eff3; --carta-scura:#e6e0e9; --inchiostro:#29242d; --inchiostro-tenue:#625a69; --linea:#cec4d4; --accento:#5f5590; --inchiostro-medio:#463f4c; --campo:#f9f7fa; --inchiostro-sopra:#433c48; }
+html.tavolozza-muschio { --carta:#eef0e5; --carta-scura:#e0e5d4; --inchiostro:#22291e; --inchiostro-tenue:#4a5444; --linea:#c1c9b1; --accento:#4f6b3d; --inchiostro-medio:#3f4838; --campo:#f7f8f1; --inchiostro-sopra:#3a4234; }
+html.tavolozza-lago    { --carta:#edf1f0; --carta-scura:#dfe7e6; --inchiostro:#1e2a2e; --inchiostro-tenue:#445357; --linea:#bccbcb; --accento:#376670; --inchiostro-medio:#3a474b; --campo:#f6f8f8; --inchiostro-sopra:#344145; }
+html.tavolozza-duna    { --carta:#f6eee2; --carta-scura:#ece0cd; --inchiostro:#2f271e; --inchiostro-tenue:#5b4c3a; --linea:#d6c4a6; --accento:#8a5f2c; --inchiostro-medio:#4d4133; --campo:#fbf6ee; --inchiostro-sopra:#4a3f32; }
+html.tavolozza-erica   { --carta:#f2eff3; --carta-scura:#e6e0e9; --inchiostro:#29242d; --inchiostro-tenue:#514a58; --linea:#cec4d4; --accento:#5f5590; --inchiostro-medio:#463f4c; --campo:#f9f7fa; --inchiostro-sopra:#433c48; }
 
 :root {
   --carta: #f5f0e4;
   --carta-scura: #ebe4d3;
   --inchiostro: #2a251f;
-  --inchiostro-tenue: #6a6052;
+  --inchiostro-tenue: #574e42;
   --linea: #cfc4ad;
   --accento: #4d6a3c;         /* l'unico accento: verde foglia */
   --inchiostro-medio: #4a4237; /* le didascalie */
@@ -75,7 +75,7 @@ html.nel-browser .nome-web { display: inline; font-size: .36em; font-style: ital
 .motto { font-family: var(--serif); font-style: italic; font-size: 19px; margin: 4px 0 0; color: var(--inchiostro-tenue); }
 .testata-destra { text-align: right; }
 .sottofondo { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 6px; }
-.sottofondo .link { font-size: 14px; }
+.sottofondo .link { font-size: 16px; }
 .sottofondo .link[aria-pressed="true"] { color: var(--accento); }
 .sottofondo input[type="range"] { width: 110px; accent-color: var(--accento); }
 .data-oggi { margin: 0 0 8px; font-family: var(--serif); font-size: 22px; }
@@ -115,7 +115,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .voce-legenda:hover { border-bottom-color: var(--colore, var(--inchiostro-tenue)); }
 .voce-legenda[aria-pressed="true"] { border-bottom-color: var(--colore, var(--accento)); }
 .voce-legenda:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
-.voce-legenda.tipo-lavoro { font-family: var(--sans); font-style: normal; font-size: 15px; color: var(--inchiostro-tenue); }
+.voce-legenda.tipo-lavoro { font-family: var(--sans); font-style: normal; font-size: 16px; color: var(--inchiostro-tenue); }
 .voce-legenda.tipo-lavoro[aria-pressed="true"] { color: var(--inchiostro); }
 .pallino { width: 10px; height: 10px; border-radius: 50%; background: var(--colore); flex: none; }
 .stacco-legenda { width: 1px; height: 18px; background: var(--linea); align-self: center; }
@@ -148,7 +148,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .posto-libero::before { display: none; }
 .posto-libero span { font-family: var(--serif); font-size: 24px; color: var(--inchiostro); }
-.posto-libero small { font-size: 14px; }
+.posto-libero small { font-size: 16px; }
 .posto-libero:hover { background: var(--carta-scura); }
 .posto-libero:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
 
@@ -163,7 +163,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .opzione-posto:hover { border-bottom-color: var(--accento); }
 .opzione-posto:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
-.quando-scelta { font-size: 14px; color: var(--inchiostro-tenue); }
+.quando-scelta { font-size: 16px; color: var(--inchiostro-tenue); }
 
 /* Le zone */
 .zone {
@@ -218,14 +218,14 @@ h2 { font-size: 30px; margin: 0; }
 }
 .riga-progetto .ic { width: 60px; height: 60px; }
 .titolo-progetto { font-size: 27px; margin: 0; line-height: 1.2; }
-.ordine { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; margin: -4px 0 6px; font-size: 14px; color: var(--inchiostro-tenue); }
-.ordine .link { font-size: 14px; color: var(--inchiostro-tenue); text-decoration: none; border-bottom: 1px solid transparent; }
+.ordine { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; margin: -4px 0 6px; font-size: 16px; color: var(--inchiostro-tenue); }
+.ordine .link { font-size: 16px; color: var(--inchiostro-tenue); text-decoration: none; border-bottom: 1px solid transparent; }
 .ordine .link[aria-pressed="true"] { color: var(--inchiostro); border-bottom-color: var(--accento); }
 .prossimo { margin: 0; }
 .passo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 60px 0 96px; min-height: 30px; }
-.fatto { background: none; border: 1px solid var(--linea); border-radius: 3px; padding: 2px 10px; font-size: 14px; color: var(--inchiostro-tenue); cursor: pointer; }
+.fatto { background: none; border: 1px solid var(--linea); border-radius: 3px; padding: 2px 10px; font-size: 16px; color: var(--inchiostro-tenue); cursor: pointer; }
 .fatto:hover { color: var(--carta); background: var(--accento); border-color: var(--accento); }
-.link.piccolo { font-size: 14px; color: var(--inchiostro-tenue); }
+.link.piccolo { font-size: 16px; color: var(--inchiostro-tenue); }
 .scrivi-passo { display: flex; flex-direction: column; gap: 4px; flex: 1 1 260px; }
 .scrivi-passo span { font-family: var(--serif); font-style: italic; font-size: 17px; }
 .scrivi-passo input { font: inherit; padding: 6px 8px; border: 1px solid var(--linea); background: var(--campo); }
@@ -253,7 +253,7 @@ h2 { font-size: 30px; margin: 0; }
 .riga-scadenza:hover { background: var(--carta-scura); }
 .giorni { text-align: center; }
 .numero-giorni { display: block; font-size: 46px; line-height: 1; }
-.parola-giorni { font-size: 15px; color: var(--inchiostro-tenue); }
+.parola-giorni { font-size: 16px; color: var(--inchiostro-tenue); }
 .titolo-scadenza { margin: 0; font-size: 18px; }
 .vedi-tutto { margin-top: 8px; }
 
@@ -276,6 +276,8 @@ h2 { font-size: 30px; margin: 0; }
   text-align: center;
 }
 .avviso button { margin-left: 12px; }
+.avviso .chiudi-avviso { background: none; border: none; font-size: 24px; line-height: 1; padding: 0 4px; color: var(--inchiostro-tenue); cursor: pointer; vertical-align: middle; }
+.avviso .chiudi-avviso:hover { color: var(--inchiostro); }
 .azioni-scheda { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 
 /* Finestra dei moduli */
@@ -290,7 +292,7 @@ dialog {
 dialog::backdrop { background: rgba(42, 37, 31, 0.35); }
 dialog h3 { font-size: 28px; margin: 0 0 14px; }
 .campo { margin: 0 0 12px; display: flex; flex-direction: column; gap: 4px; }
-.campo > span { font-size: 15px; color: var(--inchiostro-tenue); }
+.campo > span { font-size: 16px; color: var(--inchiostro-tenue); }
 .campo input, .campo select, .campo textarea {
   font: inherit;
   padding: 7px 8px;
@@ -303,7 +305,7 @@ dialog h3 { font-size: 28px; margin: 0 0 14px; }
 .campo input:focus, .campo select:focus, .campo textarea:focus { outline: 2px solid var(--accento); outline-offset: 0; }
 .spunte { display: flex; gap: 18px; }
 .spunte label { display: flex; gap: 6px; align-items: center; }
-.aiuto { font-size: 15px; color: var(--inchiostro-tenue); margin: -6px 0 12px; }
+.aiuto { font-size: 16px; color: var(--inchiostro-tenue); margin: -6px 0 12px; }
 
 .pulsanti {
   display: flex;
@@ -410,7 +412,7 @@ textarea.campo-libero { resize: vertical; line-height: 1.5; }
   border-bottom: 1px dotted var(--linea);
 }
 .puntatore-nome { display: block; }
-.puntatore-dove, .puntatore-stato { display: block; word-break: break-all; font-size: 15px; }
+.puntatore-dove, .puntatore-stato { display: block; word-break: break-all; font-size: 16px; }
 .puntatore-azioni { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; }
 a.link { text-decoration: none; }
 
@@ -464,7 +466,7 @@ dialog.larga { width: min(860px, 94vw); }
 .tabella-date { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; padding-right: 4px; }
 .riga-data { display: grid; grid-template-columns: 20px 150px minmax(0, 1fr) 200px; gap: 8px; align-items: center; }
 .riga-data .nota-data { grid-column: 3 / 5; margin-top: -4px; }
-.intestazione-date { font-size: 15px; color: var(--inchiostro-tenue); }
+.intestazione-date { font-size: 16px; color: var(--inchiostro-tenue); }
 .esito-file { font-style: italic; margin: 0 0 10px; }
 .riga-tappa input, .riga-data input, .riga-data select, .tipo-data input, .tipo-data textarea {
   font: inherit; padding: 5px 7px; border: 1px solid var(--linea); background: var(--campo); color: var(--inchiostro); border-radius: 2px; min-width: 0;

@@ -43,13 +43,16 @@ var ICONE_AMBITO = [
 /* Etichette di partenza delle cinque fasi, per tipo di progetto.
    Si possono cambiare per ogni singolo progetto dalla sua pagina. */
 var TIPI_PREDEFINITI = [
-  { nome: "podcast", etichette: ["idea di puntata", "ricerca e fonti", "registrazione", "montaggio", "puntata uscita"] },
-  { nome: "album", etichette: ["idea", "provini", "registrazione", "mix e master", "pubblicato"] },
-  { nome: "brano", etichette: ["idea", "provino", "arrangiamento", "mix", "pubblicato"] },
-  { nome: "app", etichette: ["idea", "prototipo", "sviluppo", "rifinitura e prove", "pubblicata"] },
-  { nome: "scuola", etichette: ["idea", "preparazione", "stesura", "revisione", "consegnato"] }
+  { nome: "progetto", etichette: ["idea", "preparazione", "realizzazione", "rifinitura", "finito"] },
+  { nome: "scrittura", etichette: ["idea", "scaletta", "stesura", "revisione", "pubblicato"] },
+  { nome: "studio", etichette: ["argomento", "studio", "ripasso", "prova", "superato"] },
+  { nome: "viaggio o evento", etichette: ["idea", "organizzazione", "prenotazioni", "il giorno", "ricordi"] },
+  { nome: "lavori in casa", etichette: ["idea", "preventivi", "lavori", "rifiniture", "finito"] },
+  { nome: "orto", etichette: ["semina", "germoglio", "crescita", "fioritura", "raccolto"] },
+  { nome: "musica o video", etichette: ["idea", "provino", "registrazione", "montaggio", "pubblicato"] },
+  { nome: "app o sito", etichette: ["idea", "prototipo", "sviluppo", "prove", "pubblicato"] }
 ];
-var ETICHETTE_GENERICHE = ["idea", "primi passi", "costruzione", "rifinitura", "uscito"];
+var ETICHETTE_GENERICHE = ["idea", "preparazione", "realizzazione", "rifinitura", "finito"];
 
 var stato = {
   dati: null,
@@ -166,9 +169,9 @@ function ultimaAttivitaDi(p) {
 function testoToccato(iso) {
   if (!iso) return "";
   var g = -giorniDaOggi(iso);
-  if (g <= 0) return "toccato oggi";
-  if (g === 1) return "toccato ieri";
-  if (g < 7) return "toccato " + g + " giorni fa";
+  if (g <= 0) return "aggiornato oggi";
+  if (g === 1) return "aggiornato ieri";
+  if (g < 7) return "aggiornato " + g + " giorni fa";
   // Senza rimprovero: si dice solo quando è stata l'ultima volta
   return "ultima volta " + testoTempoFa(iso);
 }
@@ -190,10 +193,14 @@ var tempoAvviso = null;
 function mostraAvviso(testo, bottone, azione, tipo, secondi) {
   var box = $("avviso");
   clearTimeout(tempoAvviso);
-  box.innerHTML = esc(testo) + (bottone ? ' <button type="button" class="pulsante">' + esc(bottone) + "</button>" : "");
+  var errore = !tipo || tipo === "errore";
+  // Gli errori restano finché non si risolvono; gli altri avvisi si chiudono con la ×
+  box.innerHTML = esc(testo) + (bottone ? ' <button type="button" class="pulsante">' + esc(bottone) + "</button>" : "") +
+    (errore ? "" : '<button type="button" class="chiudi-avviso" aria-label="chiudi" title="chiudi">×</button>');
   box.setAttribute("data-tipo", tipo || "errore");
   box.hidden = false;
-  if (bottone) box.querySelector("button").onclick = azione;
+  if (bottone) box.querySelector(".pulsante").onclick = azione;
+  if (!errore) box.querySelector(".chiudi-avviso").onclick = nascondiAvviso;
   if (secondi) tempoAvviso = setTimeout(nascondiAvviso, secondi * 1000);
 }
 function nascondiAvviso() { clearTimeout(tempoAvviso); $("avviso").hidden = true; }
@@ -762,7 +769,7 @@ function perNome(a, b) { return a.nome.localeCompare(b.nome, "it", { sensitivity
 
 /* L'ordine dei progetti: per nome, oppure dall'ultimo toccato.
    La scelta resta in questo browser, non nei dati. */
-var ORDINI = [["nome", "per nome"], ["recenti", "dall'ultimo toccato"]];
+var ORDINI = [["nome", "per nome"], ["recenti", "dall'ultimo aggiornato"]];
 function ordineScelto() {
   try { return localStorage.getItem("pando-ordine") === "recenti" ? "recenti" : "nome"; } catch (e) { return "nome"; }
 }
@@ -945,7 +952,7 @@ function elencoOrme(senzaFocus) {
       var a = attivitaDelPuntatore(x);
       if (a && a.ultima && a.ultima.slice(0, 10) > ultima) ultima = a.ultima.slice(0, 10);
     });
-    if (ultima) orme.push({ tipo: "toccato", data: ultima, testo: "file toccati in «" + p.nome + "»", progetto: p });
+    if (ultima) orme.push({ tipo: "toccato", data: ultima, testo: "file cambiati in «" + p.nome + "»", progetto: p });
   });
   return orme
     .filter(function (o) { return -giorniDaOggi(o.data) <= 60 && giorniDaOggi(o.data) <= 0; })
@@ -1082,7 +1089,7 @@ function moduloProgetto(p) {
     "<h3>" + (nuovo ? "Nuovo progetto" : esc(p.nome)) + "</h3>" +
     '<label class="campo"><span>Nome</span><input name="nome" required value="' + esc(p.nome) + '"></label>' +
     '<label class="campo"><span>Ambito</span><select name="ambito">' + opzioniAmbiti(p.ambito) + "</select></label>" +
-    '<label class="campo"><span>Tipo</span><input name="tipo" list="tipi" value="' + esc(p.tipo) + '" placeholder="podcast, album, app, scuola..."></label>' +
+    '<label class="campo"><span>Tipo</span><input name="tipo" list="tipi" value="' + esc(p.tipo) + '" placeholder="progetto, scrittura, viaggio, orto..."></label>' +
     '<datalist id="tipi">' + tipi.map(function (t) { return '<option value="' + esc(t) + '">'; }).join("") + "</datalist>" +
     '<label class="campo"><span>Fase</span><select name="fase">' + FASI.map(function (f) {
       return '<option value="' + f + '"' + (f === p.fase ? " selected" : "") + ">" + f + ", " + esc(etichetteDi(p)[FASI.indexOf(f)]) + "</option>";
@@ -1175,7 +1182,7 @@ function moduloScadenza(s, predefiniti) {
     progetti.map(function (p) {
       return '<option value="' + esc(p.id) + '"' + (p.id === s.progetto ? " selected" : "") + ">" + esc(p.nome) + "</option>";
     }).join("") + "</select></label>" +
-    '<label class="campo"><span>A chi l\'ho promesso</span><input name="promesso" value="' + esc(s.promessoA) + '" placeholder="ascoltatori, colleghi..."></label>' +
+    '<label class="campo"><span>A chi l\'ho promesso</span><input name="promesso" value="' + esc(s.promessoA) + '" placeholder="un\'amica, i colleghi, la classe..."></label>' +
     '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="ricorre"' + (s.ricorre ? " checked" : "") + '> si ripete ogni settimana</span></label>' +
     '<label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="fissa"' + (s.fissa ? " checked" : "") + '> data fissa, decisa da altri</span></label></div>' +
     '<div class="campo"><span>Tappe prima della scadenza</span><div id="tappe" class="elenco-tappe"></div>' +
@@ -1358,7 +1365,7 @@ function moduloNato(n) {
   n = n || { data: oggiISO() };
   apriFinestra(
     "<h3>" + (nuovo ? "Cosa è nato" : "È nato") + "</h3>" +
-    '<label class="campo"><span>Cosa</span><input name="titolo" required value="' + esc(n.titolo) + '" placeholder="episodio uscito, brano chiuso..."></label>' +
+    '<label class="campo"><span>Cosa</span><input name="titolo" required value="' + esc(n.titolo) + '" placeholder="album finito, viaggio prenotato..."></label>' +
     '<label class="campo"><span>Quando</span><input type="date" name="data" required value="' + esc(n.data) + '"></label>' +
     pulsanti(!nuovo),
     function (azione) {

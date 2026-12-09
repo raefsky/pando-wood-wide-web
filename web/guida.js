@@ -54,7 +54,7 @@ var GUIDA = [
       "Con «+ progetto», nella sezione Sta crescendo, crei un progetto nuovo. Basta il nome. Se vuoi, scegli anche l'ambito, il tipo e la fase, e segni se è un lavoro da creare o da sistemare.",
       "Il campo più utile è il prossimo passo. È una cosa piccola e concreta da fare la prossima volta, come «montare l'intro» o «scrivere la prima strofa». Quando l'hai fatta, «fatto» la toglie e puoi scrivere quella dopo. Avere pronto il primo gesto rende più facile ricominciare, soprattutto dopo qualche giorno di pausa.",
       "Nella scheda del progetto ci sono anche le note e la sezione «Dove sono i file». Lì indichi dove stanno i materiali: un link a un file nel cloud, oppure una cartella del computer. Pando non apre, non sposta e non cancella mai i tuoi file. Delle cartelle guarda solo la data dell'ultima modifica, e così capisce da solo quando ci hai lavorato. Nella versione web questo funziona in Chrome e in Edge, con il bottone «Scegli una cartella sul computer».",
-      "Sotto ogni progetto leggi quando l'hai toccato l'ultima volta. È solo un'informazione, senza giudizio. I progetti arrivati al frutto escono dall'elenco ma restano nel bosco, e li ritrovi con «Progetti a frutto»."
+      "Sotto ogni progetto leggi quando l'hai aggiornato l'ultima volta. È solo un'informazione, senza giudizio. I progetti arrivati al frutto escono dall'elenco ma restano nel bosco, e li ritrovi con «Progetti a frutto»."
     ]
   },
   {
@@ -88,7 +88,7 @@ var GUIDA = [
     titolo: "Le Orme",
     breve: "Le tracce di quello che hai fatto crescere, raccolte quasi da sole.",
     testo: [
-      "Le Orme mettono insieme le tracce degli ultimi due mesi: un progetto che cambia fase, i file toccati nelle cartelle dei progetti e le cose nate. Le cose nate le aggiungi tu, con «+ aggiungi»: una puntata uscita, un brano finito, una lezione che è andata bene.",
+      "Le Orme mettono insieme le tracce degli ultimi due mesi: un progetto che cambia fase, i file cambiati nelle cartelle dei progetti e le cose nate. Le cose nate le aggiungi tu, con «+ aggiungi»: una puntata uscita, un brano finito, una lezione che è andata bene.",
       "Non misurano quanto hai lavorato. Sono un diario che si scrive quasi da solo, utile soprattutto nelle settimane che sembrano vuote. Spesso, guardandole, si scopre che qualcosa è cresciuto lo stesso.",
       "Sotto la data, in alto, c'è il seme del giorno. È una frase che osserva i tuoi giorni, per esempio quale ramo del bosco si è mosso di più. Non contiene numeri e non dà consigli. Se non ti serve, la spegni dalle Impostazioni."
     ]
