@@ -570,3 +570,9 @@ dialog .pulsanti { position: sticky; bottom: -22px; background: var(--carta); ma
 /* Rimettere una copia: i due passi, numerati e ben distinti */
 .due-passi { margin: 8px 0 14px; padding-left: 22px; }
 .due-passi li { margin-bottom: 8px; }
+/* La riga dei file, sotto il nome del progetto */
+.riga-file { margin: 6px 0 0; }
+.riga-file .link { font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
+#sezione-file.in-evidenza { animation: evidenzia 1.6s ease-out; }
+@keyframes evidenzia { from { background: var(--carta-scura); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { #sezione-file.in-evidenza { animation: none; } }

@@ -1783,7 +1783,8 @@ function disegnaSchedaProgetto(p) {
     '<header class="scheda-testa"' + (a ? ' style="--colore-ambito:' + esc(a.colore) + '"' : "") + ">" +
     '<svg class="ic grande" aria-hidden="true"><use href="#' + esc(p.fase) + '"/></svg>' +
     '<div><h2 class="scheda-titolo">' + esc(p.nome) + "</h2>" +
-    '<p class="didascalia">' + esc(pezzi.join(", ")) + "</p></div>" +
+    '<p class="didascalia">' + esc(pezzi.join(", ")) + "</p>" +
+    rigaFileInAlto(puntatori) + "</div>" +
     iconaAmbito(a) +
     '<span class="azioni-scheda"><button type="button" class="link" id="modifica-progetto">Modifica</button>' +
     '<button type="button" class="link" id="elimina-progetto">Elimina</button></span>' +
@@ -1810,7 +1811,7 @@ function disegnaSchedaProgetto(p) {
     '<textarea class="campo-libero" id="campo-note" rows="8" placeholder="scrivi qui quello che vuoi: si salva da solo">' + esc(p.note) + "</textarea></section>" +
     "</div>" +
     "<div>" +
-    '<section class="scheda-sezione"><div class="intestazione"><h3>Dove sono i file</h3><button type="button" class="link" id="nuovo-puntatore">+ aggiungi</button></div>' +
+    '<section class="scheda-sezione" id="sezione-file"><div class="intestazione"><h3>Dove sono i file</h3><button type="button" class="link" id="nuovo-puntatore">+ aggiungi</button></div>' +
     (puntatori.length ? '<ul class="puntatori">' + puntatori.map(rigaPuntatore).join("") + "</ul>"
       : '<p class="vuoto">Ancora nessun posto indicato. Puoi aggiungere ' + (sulMac ? "una cartella del Mac" : window.showDirectoryPicker ? "una cartella del computer" : "") +
         (sulMac || window.showDirectoryPicker ? " o " : "") + 'un link a un file in uno spazio online.</p>') +
@@ -1858,6 +1859,14 @@ function disegnaSchedaProgetto(p) {
   window.onpagehide = salvaNote; // chiudendo la finestra non si perde l'ultima frase
 
   $("nuovo-puntatore").onclick = function () { moduloPuntatore(p, null); };
+  $("file-aggiungi").onclick = function () { moduloPuntatore(p, null); };
+  document.querySelectorAll("#vista-progetto .file-vai").forEach(function (b) {
+    b.onclick = function () {
+      var s = $("sezione-file");
+      s.scrollIntoView({ behavior: "smooth", block: "center" });
+      s.classList.remove("in-evidenza"); void s.offsetWidth; s.classList.add("in-evidenza");
+    };
+  });
   document.querySelectorAll("#vista-progetto .puntatori [data-azione]").forEach(function (b) {
     var punt = puntatori.find(function (x) { return x.id === b.getAttribute("data-id"); });
     b.onclick = function () {
@@ -1880,6 +1889,20 @@ function disegnaSchedaProgetto(p) {
 function nomeDalPercorso(indirizzo) {
   var pulito = indirizzo.replace(/\/+$/, "");
   return decodeURIComponent(pulito.split("/").pop() || pulito);
+}
+
+/* Sotto il nome del progetto: i posti dei file, a colpo d'occhio.
+   Un link si apre subito; una cartella porta alla sezione «Dove sono i file», più in basso. */
+function rigaFileInAlto(puntatori) {
+  var voci = puntatori.map(function (x) {
+    var nome = esc(x.nome || nomeDalPercorso(x.indirizzo));
+    if (x.tipo === "link" && /^https?:\/\//i.test(x.indirizzo))
+      return '<a class="link" href="' + esc(x.indirizzo) + '" target="_blank" rel="noopener noreferrer">' + nome + "</a>";
+    return '<button type="button" class="link file-vai">' + nome + "</button>";
+  });
+  return '<p class="riga-file"><b>I file:</b> ' +
+    (voci.length ? voci.join(", ") : "nessun posto indicato") +
+    ' · <button type="button" class="link" id="file-aggiungi">+ aggiungi</button></p>';
 }
 
 function rigaPuntatore(x) {
