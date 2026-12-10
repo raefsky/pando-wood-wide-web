@@ -2442,12 +2442,13 @@ function sezioneCopia(imp, scelteCopia) {
   return (
     '<h3 style="font-size:17px;margin-top:18px" id="titolo-copia">I tuoi dati e le copie</h3>' +
     '<p class="aiuto" style="margin-top:4px">I tuoi dati restano qui, ' + dove + '. Non vanno su internet e nessuno li vede.</p>' +
-    '<p class="aiuto">Per stare tranquilli, ogni tanto salva una copia: è un file che finisce nella cartella Download e che puoi tenere dove vuoi, per esempio in una chiavetta o in uno spazio online (iCloud Drive, Google Drive, OneDrive, Dropbox o kDrive). Con quel file ritrovi tutto, anche su un altro computer.</p>' +
+    '<p class="aiuto">Per stare tranquilli, ogni tanto salva una copia: è un file che il browser scarica, e che puoi tenere dove vuoi, per esempio in una chiavetta o in uno spazio online (iCloud Drive, Google Drive, OneDrive, Dropbox o kDrive). Con quel file ritrovi tutto, anche su un altro computer.</p>' +
     (sulMac ? "" : '<p class="didascalia" id="stato-memoria" style="margin:0 0 8px"></p>') +
     '<p style="display:flex;gap:18px;flex-wrap:wrap;margin:0 0 6px">' +
-    (sulMac ? '<a class="link" href="/api/esporta" download id="esporta">Salva una copia sul computer</a>'
-      : '<button type="button" class="link" id="esporta">Salva una copia sul computer</button>') +
-    '<button type="button" class="link" id="riprendi">Rimetti i dati da una copia salvata</button></p>' +
+    (sulMac ? '<a class="pulsante pulsante-copia" href="/api/esporta" download id="esporta">Salva una copia sul computer</a>'
+      : '<button type="button" class="pulsante pulsante-copia" id="esporta">Salva una copia sul computer</button>') +
+    '<button type="button" class="pulsante pulsante-copia" id="riprendi">Rimetti i dati da una copia salvata</button></p>' +
+    '<p class="fatto-copia" id="fatto-copia" aria-live="polite" hidden></p>' +
     '<p class="aiuto" style="margin:0 0 6px">Rimettendo i dati da una copia, quelli di adesso vengono prima salvati in un file a parte.</p>' +
     '<input type="file" id="file-copia" accept=".json,application/json" hidden>' +
     '<p class="didascalia" id="stato-copia" style="margin:0 0 10px"></p>' +
@@ -2528,7 +2529,7 @@ function finestraImpostazioni() {
         if (scelta.outcome === "accepted") { invitoInstallazione = null; chiudiFinestra(); }
       }).catch(function () {});
     };
-    $("esporta").onclick = function () { esportaDalBrowser(); mostraStatoCopia(); };
+    $("esporta").onclick = function () { var nome = esportaDalBrowser(); mostraStatoCopia(); copiaFatta(nome); };
     collegaCopiaAutomatica();
     mostraStatoCopia();
     return; // il resto parla con il programma del Mac
@@ -2560,7 +2561,7 @@ function finestraImpostazioni() {
   }
   leggiStato();
 
-  $("esporta").onclick = function () { setTimeout(leggiStato, 1500); };
+  $("esporta").onclick = function () { copiaFatta(""); setTimeout(leggiStato, 1500); };
   $("avvio-mac").onchange = function () {
     var spunta = this;
     fetch("/api/avvio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ attivo: spunta.checked }) })
@@ -2630,7 +2631,7 @@ function riprendiDaCopia(file) {
       apriFinestra(
         "<h3>Rimettere i dati da una copia salvata?</h3>" +
         "<p>La copia «" + esc(file.name) + "» contiene " + esc(quanti.replace(", ", " e ")) + ".</p>" +
-        '<p class="aiuto">I dati di adesso non si perdono: prima li scarico nella cartella Download, nel file ' + esc(daParte) + ".</p>" +
+        '<p class="aiuto">I dati di adesso non si perdono: prima li salvo in un file a parte, «' + esc(daParte) + '». Se il browser ti chiede dove metterlo, scegli tu.</p>' +
         '<div class="pulsanti"><span></span><div class="pulsanti-destra">' +
         '<button type="submit" class="pulsante" value="annulla">Annulla</button>' +
         '<button type="submit" class="pulsante principale" value="salva">Salva e rimetti</button></div></div>',
@@ -2668,7 +2669,7 @@ function riprendiNelBrowser(copia, daParte) {
   }
   chiudiFinestra();
   carica();
-  mostraAvviso("Ho rimesso i dati dalla copia. Quelli di prima sono nella cartella Download, nel file " + daParte + ".", null, null, "info");
+  mostraAvviso("Ho rimesso i dati dalla copia. Quelli di prima sono salvati a parte, nel file «" + daParte + "».", null, null, "info");
 }
 
 /* La stessa prova di forma che fa il programma del Mac prima di salvare:
@@ -2720,8 +2721,18 @@ function cambiaStatoCopie(cambi) {
 
 function esportaDalBrowser() {
   var testo = localStorage.getItem(CHIAVE_DATI) || JSON.stringify(stato.dati);
-  scaricaTesto(testo, "pando-copia-" + oggiISO() + ".json");
+  var nome = "pando-copia-" + oggiISO() + ".json";
+  scaricaTesto(testo, nome);
   cambiaStatoCopie({ ultimaEsportazione: oggiISO() });
+  return nome;
+}
+
+/* Dopo il salvataggio, una riga ben visibile: il browser può aver chiesto dove metterla, quindi si dice solo il nome */
+function copiaFatta(nome) {
+  var e = $("fatto-copia");
+  if (!e) return;
+  e.innerHTML = "<b>Fatto: copia salvata" + (nome ? ", nel file " + esc(nome) : "") + ".</b> La trovi dove il browser mette i file scaricati.";
+  e.hidden = false;
 }
 
 function mostraStatoCopia() {

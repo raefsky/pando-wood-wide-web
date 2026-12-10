@@ -562,3 +562,7 @@ dialog .pulsanti { position: sticky; bottom: -22px; background: var(--carta); ma
 .apri-progetto { position: absolute; right: 10px; bottom: 6px; }
 .riga-progetto:hover .titolo-progetto { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 @media (max-width: 760px) { .passo { padding-right: 76px; } }
+
+/* I pulsanti delle copie, nelle Impostazioni: veri pulsanti, che si vedono */
+.pulsante-copia { font: inherit; color: var(--inchiostro); text-decoration: none; cursor: pointer; padding: 8px 16px; }
+.fatto-copia { margin: 2px 0 10px; padding: 8px 12px; border-left: 3px solid var(--accento); background: var(--carta-scura); }
