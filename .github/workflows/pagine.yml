@@ -18,11 +18,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  pubblica:
+  # Primo tempo: prepara il pacchetto del sito
+  prepara:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.pubblicazione.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - name: Prepara la cartella del sito
@@ -34,5 +32,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: sito
+
+  # Secondo tempo: lo pubblica, quando il pacchetto è pronto e GitHub lo ritrova
+  pubblica:
+    needs: prepara
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblicazione.outputs.page_url }}
+    steps:
       - id: pubblicazione
         uses: actions/deploy-pages@v5
