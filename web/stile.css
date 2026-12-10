@@ -567,3 +567,6 @@ dialog .pulsanti { position: sticky; bottom: -22px; background: var(--carta); ma
 .pulsante-copia { font: inherit; color: var(--inchiostro); text-decoration: none; cursor: pointer; padding: 8px 16px; }
 .fatto-copia { margin: 2px 0 10px; padding: 8px 12px; border-left: 3px solid var(--accento); background: var(--carta-scura); }
 #vai-impostazioni { text-decoration: underline; text-underline-offset: 3px; color: var(--accento); }
+/* Rimettere una copia: i due passi, numerati e ben distinti */
+.due-passi { margin: 8px 0 14px; padding-left: 22px; }
+.due-passi li { margin-bottom: 8px; }

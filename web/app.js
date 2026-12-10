@@ -2670,7 +2670,9 @@ function riprendiDaCopia(file) {
       apriFinestra(
         "<h3>Rimettere i dati da una copia salvata?</h3>" +
         "<p>La copia «" + esc(file.name) + "» contiene " + esc(quanti.replace(", ", " e ")) + ".</p>" +
-        '<p class="aiuto">I dati di adesso non si perdono: prima li salvo in un file a parte, «' + esc(daParte) + '». Se il browser ti chiede dove metterlo, scegli tu.</p>' +
+        '<ol class="due-passi">' +
+        "<li>Prima salvo i dati di adesso in un file di sicurezza, «" + esc(daParte) + "». Se il browser ti chiede dove metterlo, salvalo dove vuoi: serve solo se cambi idea.</li>" +
+        "<li>Poi rimetto i dati dalla copia che hai scelto.</li></ol>" +
         '<div class="pulsanti"><span></span><div class="pulsanti-destra">' +
         '<button type="submit" class="pulsante" value="annulla">Annulla</button>' +
         '<button type="submit" class="pulsante principale" value="salva">Salva e rimetti</button></div></div>',
