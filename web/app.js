@@ -1127,6 +1127,45 @@ function apriFinestra(html, alSalva) {
 
 function chiudiFinestra() { $("finestra").close(); }
 
+/* Le copie a portata di mano, dalla pagina principale: salvare e rimettere.
+   Il resto (copia automatica, promemoria) resta nelle Impostazioni. */
+function finestraCopie() {
+  apriFinestra(
+    "<h3>Le tue copie</h3>" +
+    '<p class="didascalia" id="stato-copia" style="margin:0 0 12px"></p>' +
+    '<p style="display:flex;gap:12px;flex-wrap:wrap;margin:0 0 8px">' +
+    (sulMac ? '<a class="pulsante pulsante-copia" href="/api/esporta" download id="esporta">Salva una copia sul computer</a>'
+      : '<button type="button" class="pulsante pulsante-copia" id="esporta">Salva una copia sul computer</button>') +
+    '<button type="button" class="pulsante pulsante-copia" id="riprendi">Rimetti i dati da una copia salvata</button></p>' +
+    '<p class="fatto-copia" id="fatto-copia" aria-live="polite" hidden></p>' +
+    '<input type="file" id="file-copia" accept=".json,application/json" hidden>' +
+    '<p class="aiuto">Rimettendo i dati da una copia, quelli di adesso vengono prima salvati in un file a parte.</p>' +
+    '<p class="aiuto">La copia automatica e il promemoria sono nelle <button type="button" class="link" id="vai-impostazioni">Impostazioni</button>.</p>' +
+    '<div class="pulsanti"><div class="pulsanti-destra"><button type="submit" class="pulsante" value="annulla" formnovalidate>Chiudi</button></div></div>',
+    null
+  );
+  $("riprendi").onclick = function () { $("file-copia").click(); };
+  $("file-copia").onchange = function () {
+    var file = this.files[0];
+    this.value = "";
+    if (file) riprendiDaCopia(file);
+  };
+  $("vai-impostazioni").onclick = finestraImpostazioni;
+  if (sulMac) {
+    var leggi = function () {
+      fetch("/api/stato", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!$("stato-copia")) return;
+        $("stato-copia").textContent = j.ultimaCopia ? "Ultima copia salvata: " + testoTempoFa(j.ultimaCopia) + "." : "Non hai ancora salvato una copia.";
+      }).catch(function () {});
+    };
+    leggi();
+    $("esporta").onclick = function () { copiaFatta(""); setTimeout(leggi, 1500); };
+  } else {
+    mostraStatoCopia();
+    $("esporta").onclick = function () { var nome = esportaDalBrowser(); mostraStatoCopia(); copiaFatta(nome); };
+  }
+}
+
 function v(nome) {
   var el = $("modulo").elements[nome];
   return el ? el.value.trim() : "";
@@ -3187,6 +3226,7 @@ document.addEventListener("keydown", function (e) {
 $("apri-ambiti").onclick = finestraAmbiti;
 $("apri-date-fisse").onclick = finestraDateFisse;
 $("apri-impostazioni").onclick = finestraImpostazioni;
+$("apri-copie").onclick = finestraCopie;
 window.addEventListener("hashchange", function () { disegna(); window.scrollTo(0, 0); });
 
 // Se la pagina resta aperta, a mezzanotte i conti dei giorni si aggiornano
