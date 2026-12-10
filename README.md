@@ -50,8 +50,9 @@ I progetti, le scadenze e le idee di queste immagini sono inventati, solo per es
 
 ![La scelta degli ambiti alla prima apertura](immagini/scelta.jpg)
 
-**La pagina principale.** In alto il bosco, poi Oggi, i progetti che crescono, le scadenze in arrivo e
-le orme degli ultimi giorni.
+**La pagina principale.** In alto il bosco, che segue le stagioni dei progetti: chi cresce ha una
+fogliolina verde in cima, chi riposa da più di un mese è più chiaro e sta in fondo all'elenco. Poi Oggi,
+i progetti, le scadenze in arrivo e le orme degli ultimi giorni.
 
 ![La pagina principale di Pando](immagini/casa.jpg)
 

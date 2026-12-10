@@ -1772,8 +1772,8 @@ function disegnaSchedaProgetto(p) {
     "<div>" +
     '<section class="scheda-sezione"><div class="intestazione"><h3>Dove sono i file</h3><button type="button" class="link" id="nuovo-puntatore">+ aggiungi</button></div>' +
     (puntatori.length ? '<ul class="puntatori">' + puntatori.map(rigaPuntatore).join("") + "</ul>"
-      : '<p class="vuoto">Nessun puntatore. Puoi aggiungere ' + (sulMac ? "una cartella del Mac" : window.showDirectoryPicker ? "una cartella del computer" : "") +
-        (sulMac || window.showDirectoryPicker ? " o " : "") + 'un link a un file nel cloud.</p>') +
+      : '<p class="vuoto">Ancora nessun posto indicato. Puoi aggiungere ' + (sulMac ? "una cartella del Mac" : window.showDirectoryPicker ? "una cartella del computer" : "") +
+        (sulMac || window.showDirectoryPicker ? " o " : "") + 'un link a un file in uno spazio online.</p>') +
     "</section>" +
     '<section class="scheda-sezione"><div class="intestazione"><h3>Scadenze</h3><button type="button" class="link" id="nuova-scadenza-progetto">+ scadenza</button></div>' +
     (scadenze.length ? '<div class="elenco-scadenze" id="scadenze-progetto">' + scadenze.map(rigaScadenza).join("") + "</div>"
@@ -1924,13 +1924,13 @@ function moduloPuntatore(p, x) {
   x = x || {};
   var conCartella = nuovo && !sulMac && !!window.showDirectoryPicker;
   apriFinestra(
-    "<h3>" + (nuovo ? "Dove sono i file" : "Modifica il puntatore") + "</h3>" +
+    "<h3>" + (nuovo ? "Dove sono i file" : "Dove sono i file") + "</h3>" +
     (conCartella
       ? '<p style="margin:0 0 6px"><button type="button" class="link" id="scegli-cartella">Scegli una cartella sul computer</button></p>' +
         '<p class="aiuto">Pando ne guarda solo le date di modifica, per le Orme. Non apre i file e non li manda da nessuna parte. Oppure scrivi qui sotto un percorso o un link.</p>'
       : "") +
     '<label class="campo"><span>Percorso sul Mac o link</span><input name="indirizzo" required value="' + esc(x.indirizzo) + '" placeholder="/Users/... oppure https://..."></label>' +
-    '<p class="aiuto">Per copiare il percorso dal Finder: tasto destro sulla cartella, tieni premuto il tasto Opzione e scegli «Copia come nome percorso». Per un file nel cloud (kDrive, iCloud, Google Drive...) basta incollare il link.</p>' +
+    '<p class="aiuto">Per copiare il percorso dal Finder: tasto destro sulla cartella, tieni premuto il tasto Opzione e scegli «Copia come nome percorso». Per un file in uno spazio online (iCloud Drive, Google Drive, OneDrive, Dropbox o kDrive) basta incollare il link.</p>' +
     '<label class="campo"><span>Nome da mostrare</span><input name="nome" value="' + esc(x.nome) + '" placeholder="facoltativo"></label>' +
     '<p class="aiuto" id="errore-indirizzo" hidden>Non lo riconosco: deve iniziare con / (un percorso del Mac) o con https:// (un link).</p>' +
     pulsanti(!nuovo),
@@ -1950,7 +1950,7 @@ function moduloPuntatore(p, x) {
   );
   // Il bottone «Elimina» qui toglie solo il puntatore, non i file
   var b = $("modulo").querySelector('button[value="elimina"]');
-  if (b) b.textContent = "Togli il puntatore";
+  if (b) b.textContent = "Togli questo posto";
   if (conCartella) $("scegli-cartella").onclick = function () {
     var nome = v("nome");
     scegliCartellaPer(p, null, nome);
@@ -1961,7 +1961,7 @@ function moduloPuntatore(p, x) {
 function moduloCartella(p, x) {
   var puoScegliere = !sulMac && !!window.showDirectoryPicker;
   apriFinestra(
-    "<h3>Modifica il puntatore</h3>" +
+    "<h3>Dove sono i file</h3>" +
     '<p class="aiuto" style="margin-top:0">La cartella «' + esc(x.indirizzo) + '», scelta in un browser. Pando ne guarda solo le date di modifica.</p>' +
     (puoScegliere ? '<p style="margin:0 0 8px"><button type="button" class="link" id="scegli-cartella">Scegli di nuovo la cartella</button></p>' : "") +
     '<label class="campo"><span>Nome da mostrare</span><input name="nome" value="' + esc(x.nome) + '" placeholder="facoltativo"></label>' +
@@ -1978,7 +1978,7 @@ function moduloCartella(p, x) {
     }
   );
   var b = $("modulo").querySelector('button[value="elimina"]');
-  if (b) b.textContent = "Togli il puntatore";
+  if (b) b.textContent = "Togli questo posto";
   if (puoScegliere) $("scegli-cartella").onclick = function () { scegliCartellaPer(p, x, v("nome")); };
 }
 
@@ -3145,7 +3145,11 @@ function benvenuto() {
 
 $("nuovo-progetto").onclick = function () { moduloProgetto(null); };
 // Passando dal largo allo stretto (o il contrario) la scritta del bosco cambia posto
-window.addEventListener("resize", function () { if (stato.dati) disegnaBosco(); });
+window.addEventListener("resize", function () {
+  if (!stato.dati) return;
+  disegnaBosco();
+  if (!$("vista-casa").hidden) sfumaBosco(); // ridisegnato, il bosco ricorda di nuovo cosa stai guardando
+});
 $("testo-grande").onclick = function () {
   if (!stato.dati) return;
   var imp = stato.dati.impostazioni = stato.dati.impostazioni || {};
