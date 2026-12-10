@@ -3059,7 +3059,7 @@ function mostraStatoCartelle(puntatori) {
     var testo = "";
     if (!window.showDirectoryPicker) testo = "questo browser non sa guardare le cartelle: le Orme dei file vanno in Chrome o in Edge";
     else if (a && a.stato === "altrove") testo = "scelta in un altro browser o computer: per vederla qui, modifica e scegli di nuovo la cartella";
-    else if (a && a.stato === "attesa") testo = "il browser aspetta il tuo permesso per guardarla";
+    else if (a && a.stato === "attesa") testo = "il browser chiede il permesso ogni volta che lo riapri: è normale, basta un clic su «permetti»";
     else testo = testoAttivitaPuntatore(a);
     riga.querySelector(".puntatore-stato").textContent = testo;
     var b = riga.querySelector('[data-azione="permetti"]');
@@ -3073,7 +3073,7 @@ function avvisoPermessi() {
   try { if (localStorage.getItem("pando-permessi") === oggi) return; } catch (e) { return; }
   if (!$("avviso").hidden) return;
   try { localStorage.setItem("pando-permessi", oggi); } catch (e) { /* pazienza */ }
-  mostraAvviso("Il browser aspetta il tuo permesso per le cartelle che hai scelto (le copie e le Orme dei file).", "Permetti", function () {
+  mostraAvviso("Ciao di nuovo. Per sicurezza, il browser chiede il permesso per le cartelle ogni volta che lo riapri: è normale. Con un clic Pando riprende a salvare le copie e a guardare le Orme dei file.", "Permetti", function () {
     nascondiAvviso();
     var chiavi = ["copie"];
     stato.dati.progetti.forEach(function (p) {
