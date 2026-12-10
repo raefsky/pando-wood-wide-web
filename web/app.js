@@ -885,9 +885,10 @@ function disegnaProgetti() {
         '<span class="titolo-progetto" style="display:block">' + esc(p.nome) + "</span>" +
         '<span class="didascalia" style="display:block">' + esc(pezzi.join(" · ")) + "</span>" +
         "</span>" + iconaAmbito(a) + "</button>" +
-        '<div class="passo" data-id="' + esc(p.id) + '">' + rigaPasso(p) + "</div></div>";
+        '<div class="passo" data-id="' + esc(p.id) + '">' + rigaPasso(p) + "</div>" +
+        '<button type="button" class="link apri-progetto" data-id="' + esc(p.id) + '" aria-label="Apri «' + esc(p.nome) + '»">apri →</button></div>';
     }).join("");
-    box.querySelectorAll(".riga-progetto").forEach(function (b) {
+    box.querySelectorAll(".riga-progetto, .apri-progetto").forEach(function (b) {
       b.onclick = function () { apriProgetto(b.getAttribute("data-id")); };
     });
     box.querySelectorAll(".passo").forEach(collegaPasso);

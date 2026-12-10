@@ -556,3 +556,9 @@ dialog .pulsanti { position: sticky; bottom: -22px; background: var(--carta); ma
   .riga-progetto .ic { width: 44px; height: 44px; }
   .riga-progetto .icona-ambito { width: 34px; height: 34px; }
 }
+
+/* «apri →» su ogni progetto, come «entra →» in Oggi: si vede che il progetto si apre */
+.voce-progetto { position: relative; }
+.apri-progetto { position: absolute; right: 10px; bottom: 6px; }
+.riga-progetto:hover .titolo-progetto { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+@media (max-width: 760px) { .passo { padding-right: 76px; } }
