@@ -2,7 +2,7 @@
    così Pando si apre anche senza internet.
    I tuoi dati non passano di qui: stanno nella memoria del browser, e non vanno da nessuna parte.
    Con internet si prende sempre la versione nuova dei file; senza, quella tenuta da parte. */
-var VERSIONE = "pando-16";
+var VERSIONE = "pando-17";
 var FILE = [
   "./", "index.html", "stile.css", "prima.js", "tavola.js", "guida.js", "app.js", "sottofondo.js",
   "partenza-esempio.json", "manifest.webmanifest",
@@ -11,7 +11,10 @@ var FILE = [
 ];
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(VERSIONE).then(function (c) { return c.addAll(FILE); }).then(function () { return self.skipWaiting(); }));
+  // «reload»: i file si prendono freschi dal sito, non dalla copia che il browser tiene per qualche minuto
+  e.waitUntil(caches.open(VERSIONE).then(function (c) {
+    return c.addAll(FILE.map(function (f) { return new Request(f, { cache: "reload" }); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener("activate", function (e) {
@@ -27,7 +30,8 @@ self.addEventListener("fetch", function (e) {
   // Solo i file di Pando: niente richieste ad altri siti, niente /api del programma del Mac
   if (r.method !== "GET" || url.origin !== self.location.origin || url.pathname.indexOf("/api/") !== -1) return;
   e.respondWith(
-    fetch(r).then(function (risposta) {
+    // «no-cache»: si chiede sempre al sito se c'è una versione nuova, anche subito dopo una pubblicazione
+    fetch(new Request(r, { cache: "no-cache" })).then(function (risposta) {
       if (risposta.ok) {
         var copia = risposta.clone();
         caches.open(VERSIONE).then(function (c) { c.put(r, copia); });
