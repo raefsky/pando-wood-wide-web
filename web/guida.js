@@ -95,7 +95,7 @@ var GUIDA = [
     testo: [
       "Le Orme mettono insieme le tracce degli ultimi due mesi: un progetto che cambia fase, i file cambiati nelle cartelle dei progetti e le cose nate. Le cose nate le aggiungi tu, con «+ aggiungi»: una puntata uscita, un brano finito, una lezione che è andata bene.",
       "Non misurano quanto hai lavorato. Sono un diario che si scrive quasi da solo, utile soprattutto nelle settimane che sembrano vuote. Spesso, guardandole, si scopre che qualcosa è cresciuto lo stesso.",
-      "Sotto la data, in alto, c'è il seme del giorno. È una frase gentile su come vanno i tuoi giorni, per esempio quale ramo del bosco si è mosso di più. Non contiene numeri e non dà consigli. Se non ti serve, la spegni dalle Impostazioni."
+      "Sotto «Oggi» c'è il seme del giorno. È una frase gentile su come vanno i tuoi giorni: quale ramo del bosco si è mosso di più, a cosa hai lavorato l'ultima volta, oppure un'idea della Sementeria che avevi dimenticato e che torna a farsi vedere. Non contiene numeri e non dà consigli. Se non ti serve, la spegni dalle Impostazioni."
     ]
   },
   {

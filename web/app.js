@@ -1059,18 +1059,41 @@ function frasiDelGiorno() {
     });
     if (semi.length) frasi.push("Nella sementeria ci sono semi per «" + trovaAmbito(a).nome + "».");
   });
+  // L'ultima cosa a cui hai lavorato, se oggi non hai ancora toccato niente: un ricordo, non un compito
+  var oggi = oggiISO();
+  var vivi = stato.dati.progetti.filter(function (p) { return p.fase !== "frutto"; })
+    .map(function (p) { return { p: p, d: ultimaAttivitaDi(p) }; })
+    .filter(function (x) { return x.d; })
+    .sort(function (x, y) { return x.d < y.d ? 1 : x.d > y.d ? -1 : 0; });
+  if (vivi.length && vivi[0].d < oggi && -giorniDaOggi(vivi[0].d) <= 60) {
+    frasi.push("L'ultima volta hai lavorato a «" + vivi[0].p.nome + "», " + testoTempoFa(vivi[0].d) + ".");
+  }
+  // Un seme dimenticato che torna: le idee decantano, poi riaffiorano da sole
+  var vecchi = stato.dati.idee.filter(function (i) { return i.data && -giorniDaOggi(i.data) >= 21; });
+  if (vecchi.length) {
+    var s = vecchi[numeroDelGiorno() % vecchi.length];
+    var testo = s.testo.length > 90 ? s.testo.slice(0, 87).replace(/\s+\S*$/, "") + "…" : s.testo;
+    frasi.push("Un seme di " + testoTempoFa(s.data) + ": «" + testo + "».");
+  }
   return frasi;
+}
+
+/* Un numero che cambia ogni giorno e resta uguale per tutto il giorno */
+function numeroDelGiorno() {
+  var numero = 0;
+  oggiISO().split("").forEach(function (c) { numero = (numero * 31 + c.charCodeAt(0)) % 9973; });
+  return numero;
 }
 
 function disegnaSemeDelGiorno() {
   var box = $("seme-del-giorno");
   var acceso = !(stato.dati.impostazioni && stato.dati.impostazioni.semeDelGiorno === false);
   var frasi = acceso ? frasiDelGiorno() : [];
-  if (!frasi.length) { box.hidden = true; return; }
-  var numero = 0;
-  oggiISO().split("").forEach(function (c) { numero = (numero * 31 + c.charCodeAt(0)) % 9973; });
-  box.textContent = frasi[numero % frasi.length];
+  var domanda = document.querySelector("#sezione-oggi .domanda-oggi");
+  if (!frasi.length) { box.hidden = true; if (domanda) domanda.hidden = false; return; }
+  box.textContent = frasi[numeroDelGiorno() % frasi.length];
   box.hidden = false;
+  if (domanda) domanda.hidden = true; // sotto «Oggi» parla il seme del giorno
 }
 
 function disegnaNati() {

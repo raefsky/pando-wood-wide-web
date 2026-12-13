@@ -501,7 +501,7 @@ dialog.larga { width: min(860px, 94vw); }
 .intestazione { gap: 4px 14px; flex-wrap: wrap; }
 
 /* Il seme del giorno: una frase sola, piccola, sotto la data */
-.seme-del-giorno { margin: -4px 0 10px auto; max-width: 34ch; text-align: right; font-family: var(--serif); font-style: italic; font-size: 17px; color: var(--inchiostro-tenue); }
+.seme-del-giorno { margin: 2px 0 18px; max-width: 60ch; font-family: var(--serif); font-style: italic; font-size: 21px; color: var(--inchiostro-tenue); }
 /* Orme: il colore dell'ambito accanto, le orme dei file più tenui */
 .riga-nato { border-left: 2px solid var(--colore, transparent); padding-left: 8px; }
 .orma-toccato { color: var(--inchiostro-tenue); }
