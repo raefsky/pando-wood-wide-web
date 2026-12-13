@@ -592,3 +592,8 @@ dialog .pulsanti { position: sticky; bottom: -22px; background: var(--carta); ma
   .fase-nome { font-size: 15px; }
   .fase-etichetta { display: none; }
 }
+
+/* Sotto «A riposo, per ora»: una riga che toglie il peso */
+.riposo-tranquillo { margin: -2px 0 8px; font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--inchiostro-tenue); }
+/* «In arrivo»: date fisse e scadenza, uno accanto all'altro */
+.comandi-arrivo { display: inline-flex; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }

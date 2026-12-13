@@ -873,9 +873,12 @@ function disegnaProgetti() {
   } else {
     box.innerHTML = visibili.map(function (p, i) {
       var a = trovaAmbito(p.ambito);
-      var titoletto = aRiposo.length && p === aRiposo[0] ? '<p class="titoletto-riposo">A riposo, per ora</p>' : "";
-      // Solo l'essenziale: la pianta disegnata dice già la fase, il tipo si vede nella scheda
+      var titoletto = aRiposo.length && p === aRiposo[0] ? '<p class="titoletto-riposo">A riposo, per ora</p>' +
+        '<p class="riposo-tranquillo">Riposano finché non ti servono. Non devi fare niente.</p>' : "";
+      // Solo l'essenziale: la pianta disegnata dice già la fase, il tipo si vede nella scheda.
+      // Il nome dell'ambito spiega l'icona a destra, senza doverla ricordare.
       var pezzi = [etichettaFase(p)];
+      if (a) pezzi.push(nomeBreve(a).toLowerCase());
       var t = testoToccato(ultimaAttivitaDi(p));
       if (t) pezzi.push(t);
       return titoletto + '<div class="voce-progetto"' + (a ? ' style="--colore-ambito:' + esc(a.colore) + '"' : "") + ">" +
