@@ -576,3 +576,19 @@ dialog .pulsanti { position: sticky; bottom: -22px; background: var(--carta); ma
 #sezione-file.in-evidenza { animation: evidenzia 1.6s ease-out; }
 @keyframes evidenzia { from { background: var(--carta-scura); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { #sezione-file.in-evidenza { animation: none; } }
+
+/* «Dove eri rimasto»: per riprendere un progetto fermo da un po' */
+.ripresa { margin: 18px 0 8px; padding: 14px 18px; background: var(--carta-scura); border-left: 3px solid var(--colore-ambito, var(--accento)); }
+.ripresa h3 { margin: 0 0 8px; font-size: 1.15rem; }
+.ripresa p { margin: 0 0 6px; }
+.ripresa .didascalia { margin: 8px 0 0; }
+/* I semi di un progetto, nella sua pagina */
+.semi-progetto { list-style: none; margin: 0; padding: 0; }
+.semi-progetto li { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px dashed var(--linea, #ccc); }
+/* Sul telefono le cinque fasi stanno in una riga: nomi più piccoli, e l'etichetta
+   si legge già sotto il titolo del progetto */
+@media (max-width: 560px) {
+  .fase .ic { width: 38px; height: 38px; }
+  .fase-nome { font-size: 15px; }
+  .fase-etichetta { display: none; }
+}

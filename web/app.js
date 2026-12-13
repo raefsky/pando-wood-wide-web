@@ -1777,6 +1777,7 @@ function disegnaSchedaProgetto(p) {
     .filter(function (s) { return s.progetto === p.id && !s.fatta; })
     .sort(function (x, y) { return x.data < y.data ? -1 : 1; });
   var puntatori = p.puntatori || [];
+  var semi = semiDelProgetto(p);
 
   $("vista-progetto").innerHTML =
     '<p class="ritorno"><button type="button" class="link" id="torna">&larr; Torna a Pando</button></p>' +
@@ -1789,6 +1790,7 @@ function disegnaSchedaProgetto(p) {
     '<span class="azioni-scheda"><button type="button" class="link" id="modifica-progetto">Modifica</button>' +
     '<button type="button" class="link" id="elimina-progetto">Elimina</button></span>' +
     "</header>" +
+    riquadroRipresa(p, semi) +
 
     '<section class="scheda-sezione">' +
     '<div class="intestazione"><h3>Fase di crescita</h3><button type="button" class="link" id="cambia-etichette">cambia le etichette</button></div>' +
@@ -1806,7 +1808,7 @@ function disegnaSchedaProgetto(p) {
     '<div class="scheda-colonne">' +
     "<div>" +
     '<section class="scheda-sezione"><div class="intestazione"><h3>Prossimo passo</h3></div>' +
-    '<input class="campo-libero" id="campo-prossimo" value="' + esc(p.prossimoPasso) + '" placeholder="una riga, quando ti va"></section>' +
+    '<input class="campo-libero" id="campo-prossimo" value="' + esc(p.prossimoPasso) + '" placeholder="Dove ti fermi? Una riga per ripartire la prossima volta"></section>' +
     '<section class="scheda-sezione"><div class="intestazione"><h3>Note</h3><span class="salvato" id="note-salvate" aria-live="polite"></span></div>' +
     '<textarea class="campo-libero" id="campo-note" rows="8" placeholder="scrivi qui quello che vuoi: si salva da solo">' + esc(p.note) + "</textarea></section>" +
     "</div>" +
@@ -1819,6 +1821,13 @@ function disegnaSchedaProgetto(p) {
     '<section class="scheda-sezione"><div class="intestazione"><h3>Scadenze</h3><button type="button" class="link" id="nuova-scadenza-progetto">+ scadenza</button></div>' +
     (scadenze.length ? '<div class="elenco-scadenze" id="scadenze-progetto">' + scadenze.map(rigaScadenza).join("") + "</div>"
       : '<p class="vuoto">Nessuna scadenza collegata.</p>') +
+    "</section>" +
+    '<section class="scheda-sezione"><div class="intestazione"><h3>Semi</h3><button type="button" class="link" id="nuovo-seme-progetto">+ seme</button></div>' +
+    (semi.length ? '<ul class="semi-progetto">' + semi.map(function (i) {
+      return '<li><svg class="ic piccola" aria-hidden="true"><use href="#seme"/></svg><span>' + esc(i.testo) +
+        ' <span class="didascalia">' + esc(testoTempoFa(i.data)) + "</span></span></li>";
+    }).join("") + "</ul>"
+      : '<p class="vuoto">Nessuna idea legata a questo progetto. Se ti viene, mettila qui: la ritrovi quando torni.</p>') +
     "</section>" +
     "</div></div>";
 
@@ -1878,6 +1887,7 @@ function disegnaSchedaProgetto(p) {
   });
   controllaPuntatori(puntatori);
 
+  $("nuovo-seme-progetto").onclick = function () { finestraIdee("p:" + p.id); };
   $("nuova-scadenza-progetto").onclick = function () {
     moduloScadenza(null, { progetto: p.id, ambito: p.ambito });
   };
@@ -1889,6 +1899,41 @@ function disegnaSchedaProgetto(p) {
 function nomeDalPercorso(indirizzo) {
   var pulito = indirizzo.replace(/\/+$/, "");
   return decodeURIComponent(pulito.split("/").pop() || pulito);
+}
+
+/* I semi di un progetto: quelli legati a lui e quelli caduti dal suo frutto, dal più recente */
+function semiDelProgetto(p) {
+  return stato.dati.idee
+    .filter(function (i) { return i.progetto === p.id || i.daProgetto === p.id; })
+    .slice().reverse();
+}
+
+/* «Dove eri rimasto»: per un progetto fermo da più di due settimane, quello che Pando sa già,
+   in poche righe. Non chiede niente e sparisce da solo appena lo tocchi. */
+var GIORNI_RIPRESA = 14;
+function riquadroRipresa(p, semi) {
+  if (p.fase === "frutto") return "";
+  var ultima = ultimaAttivitaDi(p) || p.creato;
+  if (!ultima || -giorniDaOggi(ultima) <= GIORNI_RIPRESA) return "";
+  var righe = [];
+  righe.push(esc("L'ultima volta è stata " + testoTempoFa(ultima) + ", in fase di " + etichettaFase(p) + "."));
+  var crescite = stato.dati.orme.filter(function (o) { return o.progetto === p.id; });
+  var crescita = crescite[crescite.length - 1];
+  if (crescita && crescita.data !== ultima) righe.push(esc("L'ultima crescita: " + ARRIVO_FASE[crescita.fase] + ", " + testoTempoFa(crescita.data) + "."));
+  if (p.prossimoPasso) righe.push("<b>Il prossimo passo che avevi scritto:</b> " + esc(p.prossimoPasso));
+  else righe.push("Non c'era un prossimo passo scritto. Se ti va, mettilo qui sotto: basta una riga.");
+  var note = (p.note || "").split(/\n\s*\n|\n/).map(function (r) { return r.trim(); }).filter(Boolean);
+  if (note.length) {
+    var ultimaNota = note[note.length - 1];
+    if (ultimaNota.length > 160) ultimaNota = ultimaNota.slice(0, 157).replace(/\s+\S*$/, "") + "…";
+    righe.push("<b>Dalle note:</b> «" + esc(ultimaNota) + "»");
+  }
+  if (semi.length) righe.push("<b>" + (semi.length === 1 ? "Un seme ti aspetta:" : "Dei semi ti aspettano:") + "</b> " +
+    semi.slice(0, 2).map(function (i) { return "«" + esc(i.testo) + "»"; }).join(", "));
+  return '<section class="ripresa" aria-label="Dove eri rimasto">' +
+    "<h3>Dove eri rimasto</h3>" +
+    righe.map(function (r) { return "<p>" + r + "</p>"; }).join("") +
+    '<p class="didascalia">Riprendi da dove vuoi, anche solo da una riga.</p></section>';
 }
 
 /* Sotto il nome del progetto: i posti dei file, a colpo d'occhio.
