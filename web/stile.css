@@ -597,3 +597,25 @@ dialog .pulsanti { position: sticky; bottom: -22px; background: var(--carta); ma
 .riposo-tranquillo { margin: -2px 0 8px; font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--inchiostro-tenue); }
 /* «In arrivo»: date fisse e scadenza, uno accanto all'altro */
 .comandi-arrivo { display: inline-flex; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* Il prossimo passo in cima alla pagina del progetto: la cosa più grande dopo il titolo */
+.passo-in-cima { margin-top: 14px; }
+.passo-in-cima h3 { font-size: 1.15rem; }
+.passo-in-cima #campo-prossimo {
+  font-family: var(--serif);
+  font-size: 26px;
+  padding: 12px 16px;
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--colore-ambito, var(--accento));
+  background: var(--campo);
+}
+.passo-in-cima #campo-prossimo::placeholder { font-style: italic; color: var(--inchiostro-tenue); opacity: .8; }
+@media (max-width: 560px) { .passo-in-cima #campo-prossimo { font-size: 21px; padding: 10px 12px; } }
+/* Sul telefono la testata del progetto lascia tutta la larghezza al titolo */
+@media (max-width: 560px) {
+  .scheda-testa { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; padding-bottom: 12px; }
+  .scheda-testa .ic.grande { width: 44px; height: 44px; }
+  .scheda-testa .icona-ambito { width: 40px; height: 40px; }
+  .scheda-titolo { font-size: 30px; }
+  .azioni-scheda { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; gap: 18px; }
+}

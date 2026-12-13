@@ -1816,6 +1816,9 @@ function disegnaSchedaProgetto(p) {
     '<span class="azioni-scheda"><button type="button" class="link" id="modifica-progetto">Modifica</button>' +
     '<button type="button" class="link" id="elimina-progetto">Elimina</button></span>' +
     "</header>" +
+    // Il prossimo passo per primo, largo e grande: è la risposta a «cosa faccio adesso?»
+    '<section class="scheda-sezione passo-in-cima"' + (a ? ' style="--colore-ambito:' + esc(a.colore) + '"' : "") + '><div class="intestazione"><h3>Prossimo passo</h3></div>' +
+    '<input class="campo-libero" id="campo-prossimo" value="' + esc(p.prossimoPasso) + '" placeholder="Dove ti fermi? Una riga per ripartire la prossima volta"></section>' +
     riquadroRipresa(p, semi) +
 
     '<section class="scheda-sezione">' +
@@ -1833,8 +1836,6 @@ function disegnaSchedaProgetto(p) {
 
     '<div class="scheda-colonne">' +
     "<div>" +
-    '<section class="scheda-sezione"><div class="intestazione"><h3>Prossimo passo</h3></div>' +
-    '<input class="campo-libero" id="campo-prossimo" value="' + esc(p.prossimoPasso) + '" placeholder="Dove ti fermi? Una riga per ripartire la prossima volta"></section>' +
     '<section class="scheda-sezione"><div class="intestazione"><h3>Note</h3><span class="salvato" id="note-salvate" aria-live="polite"></span></div>' +
     '<textarea class="campo-libero" id="campo-note" rows="8" placeholder="scrivi qui quello che vuoi: si salva da solo">' + esc(p.note) + "</textarea></section>" +
     "</div>" +
@@ -1946,8 +1947,7 @@ function riquadroRipresa(p, semi) {
   var crescite = stato.dati.orme.filter(function (o) { return o.progetto === p.id; });
   var crescita = crescite[crescite.length - 1];
   if (crescita && crescita.data !== ultima) righe.push(esc("L'ultima crescita: " + ARRIVO_FASE[crescita.fase] + ", " + testoTempoFa(crescita.data) + "."));
-  if (p.prossimoPasso) righe.push("<b>Il prossimo passo che avevi scritto:</b> " + esc(p.prossimoPasso));
-  else righe.push("Non c'era un prossimo passo scritto. Se ti va, mettilo qui sotto: basta una riga.");
+  // Il prossimo passo non si ripete qui: sta già in cima alla pagina, appena sopra
   var note = (p.note || "").split(/\n\s*\n|\n/).map(function (r) { return r.trim(); }).filter(Boolean);
   if (note.length) {
     var ultimaNota = note[note.length - 1];
@@ -1956,7 +1956,8 @@ function riquadroRipresa(p, semi) {
   }
   if (semi.length) righe.push("<b>" + (semi.length === 1 ? "Un seme ti aspetta:" : "Dei semi ti aspettano:") + "</b> " +
     semi.slice(0, 2).map(function (i) { return "«" + esc(i.testo) + "»"; }).join(", "));
-  return '<section class="ripresa" aria-label="Dove eri rimasto">' +
+  var am = trovaAmbito(p.ambito); // il bordo nel colore dell'ambito, come la testata
+  return '<section class="ripresa" aria-label="Dove eri rimasto"' + (am ? ' style="--colore-ambito:' + esc(am.colore) + '"' : "") + ">" +
     "<h3>Dove eri rimasto</h3>" +
     righe.map(function (r) { return "<p>" + r + "</p>"; }).join("") +
     '<p class="didascalia">Riprendi da dove vuoi, anche solo da una riga.</p></section>';
@@ -3323,7 +3324,13 @@ $("apri-ambiti").onclick = finestraAmbiti;
 $("apri-date-fisse").onclick = finestraDateFisse;
 $("apri-impostazioni").onclick = finestraImpostazioni;
 $("apri-copie").onclick = finestraCopie;
-window.addEventListener("hashchange", function () { disegna(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", function () {
+  disegna();
+  window.scrollTo(0, 0);
+  // Sul telefono la scheda di un progetto si apre dal suo nome: il bosco resta appena sopra
+  var r = document.querySelector("#vista-progetto:not([hidden]) .ritorno");
+  if (r && window.innerWidth < 560) window.scrollTo(0, r.getBoundingClientRect().top + window.scrollY - 8);
+});
 
 // Se la pagina resta aperta, a mezzanotte i conti dei giorni si aggiornano
 setInterval(disegna, 10 * 60 * 1000);

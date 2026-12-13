@@ -52,11 +52,14 @@ I progetti, le scadenze e le idee di queste immagini sono inventati, solo per es
 
 **La pagina principale.** In alto il bosco, che segue le stagioni dei progetti: chi cresce ha una
 fogliolina verde in cima, chi riposa da più di un mese è più chiaro e sta in fondo all'elenco. Poi Oggi,
-i progetti, le scadenze in arrivo e le orme degli ultimi giorni.
+con il seme del giorno, una frase gentile che a volte riporta un'idea dimenticata. Poi i progetti, le
+scadenze in arrivo e le orme degli ultimi giorni.
 
 ![La pagina principale di Pando](immagini/casa.jpg)
 
-**Un progetto.** La fase di crescita, il prossimo passo, le note, dove sono i file e le sue scadenze.
+**Un progetto.** In cima, grande, il prossimo passo: la risposta a «cosa faccio adesso?». Se il progetto
+è fermo da qualche settimana, sotto c'è «Dove eri rimasto», con l'ultima riga delle note e i semi che lo
+aspettano. Poi la fase di crescita, le note, dove sono i file, le scadenze e le idee legate al progetto.
 
 ![La pagina di un progetto](immagini/progetto.jpg)
 
