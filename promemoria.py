@@ -7,12 +7,18 @@ Regole:
 - dalla finestrella si può spostare la scadenza con un gesto e una riga di motivo.
 
 Le finestrelle sono quelle di macOS (AppleScript): non serve installare niente.
+Su Linux le mostra zenity (vedi linux.py).
 """
 
 import json
 import os
 import subprocess
+import sys
 from datetime import date, datetime, timedelta
+
+SU_LINUX = sys.platform.startswith("linux")
+if SU_LINUX:
+    import linux
 
 GIORNI_VICINO = 7            # primo cenno: una settimana prima
 GIORNI_VICINO_RICORRENTE = 3  # per le scadenze settimanali basta qualche giorno prima
@@ -117,6 +123,8 @@ def finestra(testo, bottoni, predefinito):
     """Mostra una finestrella con dei bottoni. Restituisce il bottone scelto, o "" se è sparita da sola."""
     if FILE_FINTO:
         return _finta("finestra", testo, bottoni)
+    if SU_LINUX:
+        return linux.finestra(testo, bottoni, ATTESA_SECONDI)
     righe = [
         "tell me to activate",
         "set elenco to {}",
@@ -135,6 +143,8 @@ def scegli(testo, voci):
     """Un elenco da cui scegliere. Restituisce la voce scelta, o "" se annullato."""
     if FILE_FINTO:
         return _finta("scegli", testo, voci)
+    if SU_LINUX:
+        return linux.scegli(testo, voci, ATTESA_SECONDI * 2)
     righe = [
         "tell me to activate",
         "set elenco to {}",
@@ -154,6 +164,8 @@ def chiedi_riga(testo):
     if FILE_FINTO:
         r = _finta("riga", testo, ["Lascia stare", "Sposta"])
         return (r is not None and r != "LASCIA", r if r != "LASCIA" else "")
+    if SU_LINUX:
+        return linux.chiedi_riga(testo, ATTESA_SECONDI * 2)
     righe = [
         "tell me to activate",
         "set r to display dialog (item 1 of argv) with title \"Pando\" default answer \"\" "

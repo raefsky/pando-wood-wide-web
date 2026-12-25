@@ -37,14 +37,19 @@ from urllib.parse import parse_qs, urlparse
 import attivita
 import promemoria
 
+SU_LINUX = sys.platform.startswith("linux")
+if SU_LINUX:
+    import linux  # le poche cose che su Linux cambiano: vedi linux.py
+
 PORTA = int(os.environ.get("PANDO_PORTA", "8765"))  # la porta si cambia solo per le prove
 INDIRIZZO = "127.0.0.1"  # solo questo Mac, mai la rete
 CARTELLA_APP = Path(__file__).resolve().parent
 CARTELLA_WEB = CARTELLA_APP / "web"
 
 # I dati stanno dove le app del Mac tengono i loro: Libreria › Application Support › Pando.
+# Su Linux stanno in ~/.local/share/pando.
 # Si può cambiare con la variabile PANDO_DATI (serve per le prove).
-CARTELLA_DATI = Path.home() / "Library" / "Application Support" / "Pando"
+CARTELLA_DATI = linux.CARTELLA_DATI if SU_LINUX else Path.home() / "Library" / "Application Support" / "Pando"
 FILE_DATI = Path(os.environ.get("PANDO_DATI", CARTELLA_DATI / "pando.json"))
 
 # Gli ambiti e i tipi della prima volta: quelli personali, se ci sono, o l'esempio
@@ -55,7 +60,7 @@ FILE_PARTENZA_ESEMPIO = CARTELLA_WEB / "partenza-esempio.json"
 FILE_STATO_LOCALE = FILE_DATI.with_name("stato-locale.json")
 
 ETICHETTA_AVVIO = "local.pando"
-FILE_AVVIO = Path.home() / "Library" / "LaunchAgents" / (ETICHETTA_AVVIO + ".plist")
+FILE_AVVIO = linux.FILE_AVVIO if SU_LINUX else Path.home() / "Library" / "LaunchAgents" / (ETICHETTA_AVVIO + ".plist")
 OGNI_QUANTO = 300  # secondi tra un controllo e l'altro (5 minuti)
 APRI_DALLE = 6     # la pagina del giorno si apre solo dalle 6 del mattino
 
@@ -290,7 +295,7 @@ class Gestore(BaseHTTPRequestHandler):
                     rev = leggi_dati().get("rev")
             except Exception:
                 rev = None
-            self.rispondi(200, {"rev": rev, "avvioAutomatico": avvio_attivo(),
+            self.rispondi(200, {"rev": rev, "sistema": "linux" if SU_LINUX else "mac", "avvioAutomatico": avvio_attivo(),
                                 "dallApp": bool(percorso_app()), "appAlSuoPosto": app_spostabile(),
                                 "cartellaDati": str(FILE_DATI.parent),
                                 "ultimaCopia": leggi_stato_locale().get("ultimaEsportazione")})
@@ -442,7 +447,11 @@ class Gestore(BaseHTTPRequestHandler):
             return
         p = espandi(voluto)
         if not os.path.exists(p):
-            self.rispondi(404, {"errore": "Non trovo questo percorso sul Mac"})
+            self.rispondi(404, {"errore": "Non trovo questo percorso su questo computer"})
+            return
+        if SU_LINUX:
+            linux.mostra(p)
+            self.rispondi(200, {"ok": True})
             return
         # Una cartella si apre nel Finder; un file si mostra selezionato, senza aprirlo
         comando = ["open", p] if os.path.isdir(p) else ["open", "-R", p]
@@ -486,8 +495,12 @@ class Gestore(BaseHTTPRequestHandler):
         self.rispondi(200, {"ok": True, "rev": nuovi["rev"]})
 
 
-def apri_pagina():
-    webbrowser.open("http://%s:%d/" % (INDIRIZZO, PORTA))
+def apri_pagina(punto=""):
+    indirizzo = "http://%s:%d/%s" % (INDIRIZZO, PORTA, punto)
+    if SU_LINUX:
+        linux.apri(indirizzo)
+    else:
+        webbrowser.open(indirizzo)
 
 
 # ---------- La pagina del giorno ----------
@@ -629,7 +642,7 @@ def controlla_copia(dati):
         "Poi lo carichi dove tieni le tue copie.",
         ["Più tardi", "Apri Pando"], "Apri Pando")
     if scelta == "Apri Pando":
-        webbrowser.open("http://%s:%d/#copia" % (INDIRIZZO, PORTA))
+        apri_pagina("#copia")
 
 
 def ciclo(apri):
@@ -658,11 +671,13 @@ def ciclo(apri):
 #   3. se lo vuoi, il file che la accende con il Mac (LaunchAgents/local.pando.plist).
 
 NOME_APP = "Pando"
-VERSIONE = "1.0"
+VERSIONE = "1.1"
 
 
 def percorso_app():
     """Dove si trova Pando.app, se Pando è stato acceso dall'app (lo dice l'app stessa)."""
+    if SU_LINUX:
+        return linux.percorso_app()
     app = os.environ.get("PANDO_APP", "").rstrip("/")
     return Path(app) if app.endswith(".app") else None
 
@@ -674,6 +689,8 @@ def app_spostabile():
 
 
 def contenuto_avvio(app):
+    if SU_LINUX:
+        return linux.contenuto_avvio(app)
     return """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -706,14 +723,15 @@ def attiva_avvio():
         raise ValueError("Prima sposta Pando nella cartella Applicazioni e riaprilo da lì.")
     FILE_AVVIO.parent.mkdir(parents=True, exist_ok=True)
     FILE_AVVIO.write_text(contenuto_avvio(app), encoding="utf-8")
-    log("avvio con il Mac attivato")
+    log("avvio automatico attivato")
 
 
 def togli_avvio():
-    subprocess.run(["launchctl", "bootout", "gui/%d/%s" % (os.getuid(), ETICHETTA_AVVIO)], capture_output=True)
+    if not SU_LINUX:
+        subprocess.run(["launchctl", "bootout", "gui/%d/%s" % (os.getuid(), ETICHETTA_AVVIO)], capture_output=True)
     if FILE_AVVIO.exists():
         FILE_AVVIO.unlink()
-    log("avvio con il Mac tolto")
+    log("avvio automatico tolto")
 
 
 def aggiorna_avvio():
@@ -730,6 +748,8 @@ def aggiorna_avvio():
 
 def nel_cestino(percorso):
     """Sposta nel Cestino (si può ancora recuperare), senza cancellare davvero."""
+    if SU_LINUX:
+        return linux.nel_cestino(percorso)
     cestino = Path.home() / ".Trash"
     destinazione = cestino / percorso.name
     if destinazione.exists():
@@ -742,10 +762,10 @@ def togli_pando(anche_i_dati):
     """Toglie quello che Pando ha messo sul Mac. L'app la trascini tu nel Cestino: te la mostriamo nel Finder."""
     togli_avvio()
     cartella = FILE_DATI.parent
-    if anche_i_dati and cartella.exists() and cartella.name == NOME_APP:
+    if anche_i_dati and cartella.exists() and cartella.name.lower() == NOME_APP.lower():
         nel_cestino(cartella)
     app = percorso_app()
-    if app and app.exists():
+    if app and app.exists() and not SU_LINUX:  # su Linux il pacchetto lo toglie chi usa il computer
         subprocess.run(["open", "-R", str(app)])
 
 

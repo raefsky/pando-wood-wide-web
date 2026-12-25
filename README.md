@@ -22,9 +22,23 @@ Per toglierlo, salva prima una copia dei dati (vedi sotto). Poi in Chrome ed Edg
 menu con i tre puntini della sua finestra, in Safari sul Mac trascini «Pando WWW» nel Cestino dalla
 cartella Applicazioni della tua cartella Inizio, su iPad e iPhone tieni premuta l'icona e la elimini.
 
+## Su Debian
+
+Per Debian 13 c'è un pacchetto, nella pagina delle
+[release](https://github.com/raefsky/pando-wood-wide-web/releases). Scaricato il file, si installa dal
+Terminale, nella stessa cartella:
+
+```
+sudo apt install ./pando_1.1_all.deb
+```
+
+Pando compare nel menu delle applicazioni e si apre nel browser, ma i dati stanno in un file, nella
+cartella `~/.local/share/pando`. In più guarda le date delle cartelle dei progetti e manda i promemoria
+anche a pagina chiusa. Per toglierlo: `sudo apt remove pando`.
+
 ## I tuoi dati
 
-I dati restano solo nel tuo browser, sul tuo computer. Non vanno su nessun server e nessuno li vede,
+Nella pagina web i dati restano solo nel tuo browser, sul tuo computer. Non vanno su nessun server e nessuno li vede,
 nemmeno l'autore di Pando.
 
 Proprio per questo conviene farne ogni tanto una copia: dalle Impostazioni, «Salva una copia sul computer» crea
@@ -77,9 +91,11 @@ parte.
 - `web/`: la pagina di Pando. È tutto quello che va sul sito.
 - `pando.py`, `promemoria.py`, `attivita.py`: una versione di Pando come app del Mac, con un piccolo
   programma in Python che tiene i dati in un file e guarda le cartelle dei progetti. È ancora in prova.
+- `linux.py`, `costruisci_deb.py`: quello che cambia su Linux, e la costruzione del pacchetto per Debian.
+- `prove/`, `note/`: le prove del pacchetto su un Debian 13 usa e getta, e le note delle release.
 - `icona/`: i disegni dell'icona.
 - `immagini/`: le immagini di questa pagina.
-- `.github/workflows/pagine.yml`: la pubblicazione automatica del sito a ogni cambiamento.
+- `.github/workflows/`: la pubblicazione automatica del sito, e la prova e la release del pacchetto Debian.
 
 ## Chi l'ha fatto
 

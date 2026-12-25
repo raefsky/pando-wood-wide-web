@@ -227,7 +227,12 @@ function nascondiErrori() { if ($("avviso").getAttribute("data-tipo") === "error
    Pando funziona in due modi. Sul Mac, con il suo programma dietro: i dati stanno in un file.
    Da solo, come pagina web: i dati stanno nella memoria del browser, solo su questo computer.
    La pagina è la stessa; cambia solo dove legge e dove salva. */
-var sulMac = false;
+var sulMac = false; // vero anche su Linux: vuol dire «c'è il programma di Pando dietro»
+/* Le parole che cambiano da un computer all'altro. Il programma dice su quale sistema gira. */
+var suLinux = false;
+var PAROLE_MAC = { il: "il Mac", sul: "sul Mac", dal: "dal Mac", questo: "questo Mac", del: "del Mac", mostra: "mostra nel Finder", percorso: "/Users/..." };
+var PAROLE_LINUX = { il: "il computer", sul: "sul computer", dal: "dal computer", questo: "questo computer", del: "del computer", mostra: "mostra nella cartella", percorso: "/home/..." };
+var parole = PAROLE_MAC;
 var CHIAVE_DATI = "pando-dati";
 var CHIAVE_PRIMA = "pando-dati-prima"; // il salvataggio precedente, per sicurezza
 
@@ -238,7 +243,11 @@ function scopriModo() {
       var tipo = r.headers.get("Content-Type") || "";
       return r.ok && tipo.indexOf("application/json") === 0 ? r.json() : null;
     })
-    .then(function (j) { sulMac = !!(j && "avvioAutomatico" in j); })
+    .then(function (j) {
+      sulMac = !!(j && "avvioAutomatico" in j);
+      suLinux = sulMac && j.sistema === "linux";
+      parole = suLinux ? PAROLE_LINUX : PAROLE_MAC;
+    })
     .catch(function () { sulMac = false; })
     .then(function () {
       document.documentElement.classList.toggle("nel-browser", !sulMac);
@@ -1842,7 +1851,7 @@ function disegnaSchedaProgetto(p) {
     "<div>" +
     '<section class="scheda-sezione" id="sezione-file"><div class="intestazione"><h3>Dove sono i file</h3><button type="button" class="link" id="nuovo-puntatore">+ aggiungi</button></div>' +
     (puntatori.length ? '<ul class="puntatori">' + puntatori.map(rigaPuntatore).join("") + "</ul>"
-      : '<p class="vuoto">Ancora nessun posto indicato. Puoi aggiungere ' + (sulMac ? "una cartella del Mac" : window.showDirectoryPicker ? "una cartella del computer" : "") +
+      : '<p class="vuoto">Ancora nessun posto indicato. Puoi aggiungere ' + (sulMac ? "una cartella " + parole.del : window.showDirectoryPicker ? "una cartella del computer" : "") +
         (sulMac || window.showDirectoryPicker ? " o " : "") + 'un link a un file in uno spazio online.</p>') +
     "</section>" +
     '<section class="scheda-sezione"><div class="intestazione"><h3>Scadenze</h3><button type="button" class="link" id="nuova-scadenza-progetto">+ scadenza</button></div>' +
@@ -1990,11 +1999,11 @@ function rigaPuntatore(x) {
   } else if (!sulMac) {
     azioni = ""; // dal browser non si apre il Finder
   } else {
-    azioni = '<button type="button" class="link" data-azione="finder" data-id="' + esc(x.id) + '">mostra nel Finder</button>';
+    azioni = '<button type="button" class="link" data-azione="finder" data-id="' + esc(x.id) + '">' + parole.mostra + "</button>";
   }
   return '<li data-puntatore="' + esc(x.id) + '">' +
     '<div><span class="puntatore-nome">' + esc(nome) + "</span>" +
-    '<span class="didascalia puntatore-dove">' + (x.tipo === "link" ? "link, " : x.tipo === "cartella" ? (sulMac ? "cartella scelta in un browser, " : "cartella scelta, ") : sulMac ? "sul Mac, " : "sul computer, ") + esc(x.indirizzo) + "</span>" +
+    '<span class="didascalia puntatore-dove">' + (x.tipo === "link" ? "link, " : x.tipo === "cartella" ? (sulMac ? "cartella scelta in un browser, " : "cartella scelta, ") : sulMac ? parole.sul + ", " : "sul computer, ") + esc(x.indirizzo) + "</span>" +
     '<span class="didascalia puntatore-stato"></span></div>' +
     '<div class="puntatore-azioni">' + azioni +
     '<button type="button" class="link" data-azione="modifica" data-id="' + esc(x.id) + '">modifica</button></div></li>';
@@ -2010,7 +2019,7 @@ function controllaPuntatori(puntatori) {
         var riga = document.querySelector('[data-puntatore="' + CSS.escape(String(x.id)) + '"]');
         if (!riga) return;
         if (!j.esiste) {
-          riga.querySelector(".puntatore-stato").textContent = "non è su questo Mac (forse sull'altro PC)";
+          riga.querySelector(".puntatore-stato").textContent = "non è su " + parole.questo + " (forse sull'altro PC)";
           var b = riga.querySelector('[data-azione="finder"]');
           if (b) b.hidden = true;
           return;
@@ -2023,6 +2032,7 @@ function controllaPuntatori(puntatori) {
 
 function testoAttivitaPuntatore(a) {
   if (!a) return "";
+  if (a.stato === "permesso" && suLinux) return "Il computer non mi lascia leggere questa cartella.";
   if (a.stato === "permesso") return "macOS non mi lascia leggere questa cartella. Vedi le Impostazioni di Sistema, Privacy, File e cartelle.";
   if (!a.ultima) return "";
   var t = "ultima modifica " + testoTempoFa(a.ultima.slice(0, 10));
@@ -2064,10 +2074,12 @@ function moduloPuntatore(p, x) {
       ? '<p style="margin:0 0 6px"><button type="button" class="link" id="scegli-cartella">Scegli una cartella sul computer</button></p>' +
         '<p class="aiuto">Pando ne guarda solo le date di modifica, per le Orme. Non apre i file e non li manda da nessuna parte. Oppure scrivi qui sotto un percorso o un link.</p>'
       : "") +
-    '<label class="campo"><span>Percorso sul Mac o link</span><input name="indirizzo" required value="' + esc(x.indirizzo) + '" placeholder="/Users/... oppure https://..."></label>' +
-    '<p class="aiuto">Per copiare il percorso dal Finder: tasto destro sulla cartella, tieni premuto il tasto Opzione e scegli «Copia come nome percorso». Per un file in uno spazio online (iCloud Drive, Google Drive, OneDrive, Dropbox o kDrive) basta incollare il link.</p>' +
+    '<label class="campo"><span>Percorso ' + (suLinux ? "sul computer" : "sul Mac") + ' o link</span><input name="indirizzo" required value="' + esc(x.indirizzo) + '" placeholder="' + parole.percorso + ' oppure https://..."></label>' +
+    '<p class="aiuto">' + (suLinux
+      ? "Per copiare il percorso: nel gestore dei file seleziona la cartella, premi Ctrl+C e incolla qui."
+      : "Per copiare il percorso dal Finder: tasto destro sulla cartella, tieni premuto il tasto Opzione e scegli «Copia come nome percorso».") + ' Per un file in uno spazio online (iCloud Drive, Google Drive, OneDrive, Dropbox o kDrive) basta incollare il link.</p>' +
     '<label class="campo"><span>Nome da mostrare</span><input name="nome" value="' + esc(x.nome) + '" placeholder="facoltativo"></label>' +
-    '<p class="aiuto" id="errore-indirizzo" hidden>Non lo riconosco: deve iniziare con / (un percorso del Mac) o con https:// (un link).</p>' +
+    '<p class="aiuto" id="errore-indirizzo" hidden>Non lo riconosco: deve iniziare con / (un percorso ' + parole.del + ') o con https:// (un link).</p>' +
     pulsanti(!nuovo),
     function (azione) {
       p.puntatori = p.puntatori || [];
@@ -2572,7 +2584,7 @@ function partiDelMac(imp) {
 
 /* La copia di sicurezza: sul Mac la prepara il programma, nel browser la pagina stessa */
 function sezioneCopia(imp, scelteCopia) {
-  var dove = sulMac ? "su questo Mac" : "su questo computer";
+  var dove = sulMac ? "su " + parole.questo : "su questo computer";
   return (
     '<h3 style="font-size:17px;margin-top:18px" id="titolo-copia">I tuoi dati e le copie</h3>' +
     '<p class="aiuto" style="margin-top:4px">I tuoi dati restano qui, ' + dove + '. Non vanno su internet e nessuno li vede.</p>' +
@@ -2594,11 +2606,11 @@ function sezioneCopia(imp, scelteCopia) {
 }
 function sezioneMac() {
   return (
-    '<h3 style="font-size:17px;margin-top:18px">Pando sul Mac</h3>' +
-    '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="avvio-mac" disabled> accendi Pando quando accendi il Mac</span></label></div>' +
+    '<h3 style="font-size:17px;margin-top:18px">Pando ' + parole.sul + '</h3>' +
+    '<div class="campo" style="margin-bottom:4px"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="avvio-mac" disabled> accendi Pando quando accendi ' + parole.il + '</span></label></div>' +
     '<p class="aiuto" id="stato-avvio" style="margin:0 0 8px"></p>' +
     '<p style="display:flex;gap:18px;flex-wrap:wrap;margin:0"><button type="button" class="link" id="spegni">Spegni Pando adesso</button>' +
-    '<button type="button" class="link" id="togli-pando">Togli Pando dal Mac</button></p>'
+    '<button type="button" class="link" id="togli-pando">Togli Pando ' + parole.dal + '</button></p>'
   );
 }
 
@@ -2702,13 +2714,13 @@ function finestraImpostazioni() {
       .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
       .then(function (x) {
         if (!x.r.ok) { alert(x.j.errore || "Non ci sono riuscito."); spunta.checked = !spunta.checked; return; }
-        $("stato-avvio").textContent = x.j.avvioAutomatico ? "Da domani Pando si accende da solo con il Mac." : "Pando non si accenderà più da solo.";
+        $("stato-avvio").textContent = x.j.avvioAutomatico ? "Dal prossimo accesso Pando si accende da solo con " + parole.il + "." : "Pando non si accenderà più da solo.";
       })
       .catch(function () { spunta.checked = !spunta.checked; });
   };
   $("togli-pando").onclick = finestraTogliPando;
   $("spegni").onclick = function () {
-    if (!confirm("Spengo Pando? I promemoria si fermano finché non lo riaccendi o riaccendi il Mac.")) return;
+    if (!confirm("Spengo Pando? I promemoria si fermano finché non lo riaccendi" + (suLinux ? "." : " o riaccendi il Mac."))) return;
     fetch("/api/spegni", { method: "POST" }).then(function () {
       chiudiFinestra();
       mostraAvviso("Pando è spento. Per riaccenderlo, clic sull’icona di Pando.");
@@ -2719,16 +2731,17 @@ function finestraImpostazioni() {
 /* Togliere Pando dal Mac, senza lasciare niente in giro */
 function finestraTogliPando() {
   apriFinestra(
-    "<h3>Togliere Pando dal Mac</h3>" +
-    "<p>Pando ha messo sul tuo Mac solo queste cose:</p>" +
+    "<h3>Togliere Pando " + parole.dal + "</h3>" +
+    "<p>Pando ha messo " + (suLinux ? "sul tuo computer" : "sul tuo Mac") + " solo queste cose:</p>" +
     '<ul style="margin:0 0 12px;padding-left:20px">' +
-    "<li>l'app Pando;</li>" +
+    (suLinux ? "<li>il programma Pando, installato con il pacchetto;</li>" : "<li>l'app Pando;</li>") +
     "<li>la cartella dei suoi dati" + (stato.cartellaDati ? ': <span class="didascalia" style="display:inline">' + esc(stato.cartellaDati) + "</span>" : "") + ";</li>" +
-    "<li>se l'hai scelto, il piccolo file che lo accende con il Mac.</li></ul>" +
+    "<li>se l'hai scelto, il piccolo file che lo accende con " + parole.il + ".</li></ul>" +
     '<p>Se vuoi tenere i tuoi progetti, prima <a class="link" href="/api/esporta" download>salva una copia</a>.</p>' +
     '<div class="campo"><label class="spunte"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="dati"> togli anche i dati</span></label></div>' +
     '<p class="aiuto">I dati vanno nel Cestino: finché non lo svuoti, si possono ancora recuperare.</p>' +
-    "<p>Alla fine ti mostro l'app nel Finder: trascinala nel Cestino e Pando non lascia più niente.</p>" +
+    (suLinux ? "<p>Qui tolgo l'avvio automatico e, se vuoi, i dati. Il programma lo togli tu dal Terminale, con <code>sudo apt remove pando</code>.</p>"
+    : "<p>Alla fine ti mostro l'app nel Finder: trascinala nel Cestino e Pando non lascia più niente.</p>") +
     '<div class="pulsanti"><div class="pulsanti-destra">' +
     '<button type="submit" class="pulsante" value="annulla" formnovalidate>Annulla</button>' +
     '<button type="submit" class="pulsante principale" value="salva">Togli Pando</button></div></div>',
@@ -2740,7 +2753,9 @@ function finestraTogliPando() {
         .then(function (x) {
           if (!x.r.ok) { alert(x.j.errore || "Non ci sono riuscito."); return; }
           stato.bloccato = true;
-          mostraAvviso("Pando è stato tolto. Ultimo passo: trascina l'app Pando nel Cestino, dalla finestra del Finder che si è aperta. Poi puoi chiudere questa pagina.");
+          mostraAvviso(suLinux
+            ? "Fatto, e Pando è spento. Ultimo passo: apri il Terminale e scrivi sudo apt remove pando. Poi puoi chiudere questa pagina."
+            : "Pando è stato tolto. Ultimo passo: trascina l'app Pando nel Cestino, dalla finestra del Finder che si è aperta. Poi puoi chiudere questa pagina.");
         })
         .catch(function () { alert("Il programma di Pando sembra spento."); });
       return true;
